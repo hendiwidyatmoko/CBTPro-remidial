@@ -123,6 +123,29 @@
     .toast.success { border-left-color: var(--success); }
     .toast.error { border-left-color: var(--danger); }
     .toast.warning { border-left-color: var(--warning); }
+    .toast.info { border-left-color: var(--primary); }
+    .toast i { color: var(--primary); }
+    .toast.success i { color: var(--success); }
+    .toast.error i { color: var(--danger); }
+    .toast.warning i { color: #b45309; }
+
+    /* Toast/notifikasi selalu mengikuti tema aktif, termasuk pesan validasi di kanan atas. */
+    html[data-theme="dark"] .toast {
+      background: linear-gradient(145deg, #142238, #0d1728) !important;
+      color: #edf4ff !important;
+      border: 1px solid #30435d;
+      border-left: 5px solid var(--primary);
+      box-shadow: 0 18px 48px rgba(0,0,0,.48);
+    }
+    html[data-theme="dark"] .toast.success { border-left-color: #10b981; }
+    html[data-theme="dark"] .toast.error { border-left-color: #fb7185; }
+    html[data-theme="dark"] .toast.warning { border-left-color: #fbbf24; }
+    html[data-theme="dark"] .toast.info { border-left-color: #38bdf8; }
+    html[data-theme="dark"] .toast i { color: #7dd3fc; }
+    html[data-theme="dark"] .toast.success i { color: #34d399; }
+    html[data-theme="dark"] .toast.error i { color: #fda4af; }
+    html[data-theme="dark"] .toast.warning i { color: #fcd34d; }
+    html[data-theme="dark"] .toast > div { color: #edf4ff !important; }
     @keyframes slideIn {
       from { transform: translateX(100%); opacity: 0; }
       to { transform: translateX(0); opacity: 1; }
