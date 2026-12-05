@@ -25,6 +25,14 @@
   </script>
   <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
 
+  <script>
+    // Muat preferensi tema sebelum halaman dirender.
+    try {
+      document.documentElement.setAttribute('data-theme', localStorage.getItem('CBT_PRO_THEME') === 'dark' ? 'dark' : 'light');
+    } catch (e) {
+      document.documentElement.setAttribute('data-theme', 'light');
+    }
+  </script>
   <style>
     :root {
       --primary: #1d4ed8;
@@ -762,6 +770,209 @@
       }
       body.printing-custom-area .card { border: none !important; padding: 0 !important; }
     }
+
+
+    /* ================= TEMA GELAP SIGMA / CBT ================= */
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --primary: #10b981;
+      --primary-dark: #07101f;
+      --primary-light: #173b3a;
+      --secondary: #38bdf8;
+      --success: #10b981;
+      --success-light: #123b32;
+      --warning: #fbbf24;
+      --warning-light: #3b3018;
+      --danger: #fb7185;
+      --danger-light: #421f2b;
+      --bg-body: #070d16;
+      --bg-card: #101a2b;
+      --text-main: #edf4ff;
+      --text-muted: #9aabc2;
+      --border: #26364d;
+      --shadow-sm: 0 2px 8px rgba(0,0,0,.22);
+      --shadow-md: 0 8px 22px rgba(0,0,0,.26);
+      --shadow-lg: 0 18px 46px rgba(0,0,0,.38);
+    }
+
+    html[data-theme="dark"] body {
+      background:
+        radial-gradient(ellipse at 80% 0%, rgba(16,185,129,.09), transparent 38%),
+        radial-gradient(ellipse at 5% 85%, rgba(14,165,233,.06), transparent 34%),
+        #070d16;
+      color: var(--text-main);
+    }
+    html[data-theme="dark"] .sidebar {
+      background: #030817;
+      border-right: 1px solid #1d2b40;
+      box-shadow: 8px 0 32px rgba(0,0,0,.18);
+    }
+    html[data-theme="dark"] .sidebar-brand,
+    html[data-theme="dark"] .sidebar-footer { border-color: #1b2940; }
+    html[data-theme="dark"] .sidebar-brand-text span,
+    html[data-theme="dark"] .nav-section-label { color: #45d9b0; }
+    html[data-theme="dark"] .nav-btn { color: #cbd6e6; }
+    html[data-theme="dark"] .nav-btn:hover { background: rgba(16,185,129,.12); color: #fff; }
+    html[data-theme="dark"] .nav-btn.active {
+      color: #fff;
+      background: linear-gradient(110deg, #0d9f7c, #14b8a6);
+      box-shadow: 0 8px 24px rgba(16,185,129,.18);
+    }
+    html[data-theme="dark"] .topbar {
+      background: rgba(3,8,23,.94);
+      color: #eaf2ff;
+      border-bottom-color: #1d2b40;
+      backdrop-filter: blur(14px);
+    }
+    html[data-theme="dark"] .topbar-left > div { color: #dce8f7 !important; }
+    html[data-theme="dark"] .user-badge {
+      background: #16243a;
+      color: #d8e7f8;
+      border: 1px solid #263a52;
+    }
+    html[data-theme="dark"] .card,
+    html[data-theme="dark"] .stat-card,
+    html[data-theme="dark"] .modal-box,
+    html[data-theme="dark"] .question-stage,
+    html[data-theme="dark"] .question-nav-panel,
+    html[data-theme="dark"] .login-card {
+      background: #101a2b;
+      color: var(--text-main);
+      border-color: #26364d;
+      box-shadow: 0 8px 26px rgba(0,0,0,.20);
+    }
+    html[data-theme="dark"] .card-title,
+    html[data-theme="dark"] .page-title h1,
+    html[data-theme="dark"] .stat-info h3,
+    html[data-theme="dark"] .modal-header h3,
+    html[data-theme="dark"] .login-title { color: #f0f6ff; }
+    html[data-theme="dark"] .page-title p,
+    html[data-theme="dark"] .stat-info p,
+    html[data-theme="dark"] .login-subtitle { color: #9aabc2; }
+    html[data-theme="dark"] .card-header,
+    html[data-theme="dark"] .modal-header,
+    html[data-theme="dark"] .modal-footer { border-color: #26364d; }
+    html[data-theme="dark"] .modal-footer { background: #0b1423; }
+    html[data-theme="dark"] .form-group label { color: #cbd8e8; }
+    html[data-theme="dark"] .form-control {
+      color: #edf4ff;
+      background: #0a1424;
+      border-color: #33465f;
+    }
+    html[data-theme="dark"] .form-control::placeholder { color: #71839b; }
+    html[data-theme="dark"] .form-control:focus {
+      border-color: #10b981;
+      box-shadow: 0 0 0 3px rgba(16,185,129,.15);
+    }
+    html[data-theme="dark"] .btn-outline {
+      color: #dce8f7;
+      background: #111e31;
+      border-color: #34465f;
+    }
+    html[data-theme="dark"] .btn-outline:hover:not(:disabled) {
+      background: #1a2b42;
+      border-color: #4b647f;
+    }
+    html[data-theme="dark"] .btn-primary {
+      background: linear-gradient(110deg, #0e9f78, #10b981);
+      color: #04130f;
+      border-color: #10b981;
+    }
+    html[data-theme="dark"] .btn-primary:hover:not(:disabled) { background: #34d399; }
+    html[data-theme="dark"] table.data-table th {
+      color: #dce8f7;
+      background: #142238;
+      border-bottom-color: #2b3d55;
+    }
+    html[data-theme="dark"] table.data-table td {
+      color: #d8e3f1;
+      border-bottom-color: #26364d;
+    }
+    html[data-theme="dark"] table.data-table tr:hover td { background: #17263c; }
+    html[data-theme="dark"] .table-responsive { border-color: #26364d; }
+    html[data-theme="dark"] .badge-blue { color: #bde7ff; background: #17324a; }
+    html[data-theme="dark"] .badge-green { color: #7ce7c1; background: #123b32; }
+    html[data-theme="dark"] .badge-yellow { color: #fbd38d; background: #3b3018; }
+    html[data-theme="dark"] .badge-red { color: #fda4af; background: #421f2b; }
+    html[data-theme="dark"] .badge-gray { color: #c3cfdf; background: #26364d; }
+    html[data-theme="dark"] .login-wrapper {
+      background: radial-gradient(ellipse at 75% 15%, rgba(16,185,129,.18), transparent 38%),
+                  linear-gradient(135deg, #030817, #0b1729 55%, #082c2b);
+    }
+    html[data-theme="dark"] .login-logo { background: #17283d; }
+    html[data-theme="dark"] .exam-runner-wrapper { background: #080f1c; color: #edf4ff; }
+    html[data-theme="dark"] .exam-header {
+      background: #030817;
+      border-bottom: 1px solid #26364d;
+    }
+    html[data-theme="dark"] .option-choice-card {
+      color: #dce8f7;
+      background: #111e31;
+      border-color: #30435d;
+    }
+    html[data-theme="dark"] .option-choice-card:hover { background: #17283e; border-color: #4c6a86; }
+    html[data-theme="dark"] .option-choice-card.selected { background: #123b36; border-color: #10b981; }
+    html[data-theme="dark"] .q-num-btn { color: #dce8f7; background: #111e31; border-color: #40536c; }
+    html[data-theme="dark"] .q-num-btn.answered { background: #0e9f78; border-color: #0e9f78; color: #fff; }
+    html[data-theme="dark"] .q-num-btn.doubt { background: #b7791f; border-color: #b7791f; color: #fff; }
+    html[data-theme="dark"] .exam-card-item { background: #101a2b; border-color: #73839a; color: #edf4ff; }
+    html[data-theme="dark"] #studentDashboardView .topbar { background: #030817 !important; }
+    html[data-theme="dark"] #studentDashboardView .card:first-child {
+      background: linear-gradient(120deg, #0e2534, #102c35 65%, #0c3b35) !important;
+      border: 1px solid #1b6254 !important;
+    }
+    html[data-theme="dark"] #studentDashboardView .card:first-child p { color: #b4d8d4 !important; }
+    html[data-theme="dark"] #studentDashboardView .card:not(:first-child) { background: #101a2b; }
+    html[data-theme="dark"] #teacherAppView [style*="background:#f8fafc"],
+    html[data-theme="dark"] #teacherAppView [style*="background: #f8fafc"] {
+      background: #142238 !important;
+      color: #dce8f7 !important;
+      border-color: #2b3d55 !important;
+    }
+    html[data-theme="dark"] #teacherAppView [style*="background:#fff"],
+    html[data-theme="dark"] #teacherAppView [style*="background: #fff"] {
+      background: #101a2b !important;
+      color: #dce8f7 !important;
+      border-color: #2b3d55 !important;
+    }
+    html[data-theme="dark"] .menu-toggle { color: #dce8f7; }
+
+    .theme-toggle-btn {
+      min-height: 34px;
+      border-radius: 10px;
+      gap: 8px;
+      white-space: nowrap;
+    }
+    .theme-toggle-dot {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      flex: 0 0 10px;
+      border-radius: 50%;
+      background: #10b981;
+      box-shadow: 0 0 0 4px rgba(16,185,129,.12), 0 0 12px rgba(16,185,129,.45);
+    }
+    html[data-theme="dark"] .theme-toggle-dot { background: #a5b4fc; box-shadow: 0 0 0 4px rgba(165,180,252,.12), 0 0 12px rgba(165,180,252,.42); }
+    html[data-theme="dark"] .theme-toggle-btn { color: #e5edf8; background: #101a2b; border-color: #34465f; }
+
+    @media (max-width: 640px) {
+      .theme-toggle-btn .theme-toggle-label { display: none; }
+      .topbar { padding-left: 12px; padding-right: 12px; }
+      .topbar-user { gap: 6px; }
+    }
+    @media print {
+      html[data-theme="dark"] body { background: #fff !important; color: #000 !important; }
+      html[data-theme="dark"] #teacherAppView .card,
+      html[data-theme="dark"] #teacherAppView .stat-card,
+      html[data-theme="dark"] #teacherAppView table.data-table th,
+      html[data-theme="dark"] #teacherAppView table.data-table td {
+        background: #fff !important;
+        color: #000 !important;
+        border-color: #333 !important;
+        box-shadow: none !important;
+      }
+    }
+
   </style>
 </head>
 <body>
@@ -888,6 +1099,9 @@
         </div>
         <div class="topbar-user">
           <span class="user-badge" id="topbarTeacherName"><i class="fa-solid fa-user-shield"></i> Administrator</span>
+          <button id="themeToggleButton" class="btn btn-outline btn-sm theme-toggle-btn" type="button" onclick="toggleAppTheme()" title="Ganti tema tampilan" aria-label="Ganti tema tampilan">
+            <span class="theme-toggle-dot"></span><i class="fa-solid fa-moon theme-toggle-icon"></i><span class="theme-toggle-label">Tema Gelap</span>
+          </button>
           <button class="btn btn-outline btn-sm" onclick="refreshTeacherData()" title="Muat Ulang Data">
             <i class="fa-solid fa-arrows-rotate"></i> Segarkan
           </button>
@@ -1748,6 +1962,9 @@
       </div>
       <div style="display:flex; align-items:center; gap:12px;">
         <span id="studentProfileBadge" style="background:rgba(255,255,255,0.15); padding:6px 14px; border-radius:999px; font-size:12.5px; font-weight:600;"></span>
+        <button id="themeToggleStudentButton" class="btn btn-outline btn-sm theme-toggle-btn" type="button" onclick="toggleAppTheme()" title="Ganti tema tampilan" aria-label="Ganti tema tampilan">
+          <span class="theme-toggle-dot"></span><i class="fa-solid fa-moon theme-toggle-icon"></i><span class="theme-toggle-label">Tema Gelap</span>
+        </button>
         <button class="btn btn-outline btn-sm" style="background:transparent; color:#fff; border-color:rgba(255,255,255,0.3);" onclick="loadStudentDashboard()">
           <i class="fa-solid fa-rotate"></i>
         </button>
@@ -1781,7 +1998,10 @@
         <div id="runnerExamTitle" style="font-size:16px; font-weight:800;">UJIAN SEKOLAH</div>
         <div id="runnerStudentIdentity" style="font-size:12px; color:#bfdbfe;">Peserta: -</div>
       </div>
-      <div style="display:flex; align-items:center; gap:14px;">
+      <div style="display:flex; align-items:center; gap:14px; flex-wrap:wrap;">
+        <button id="themeToggleExamButton" class="btn btn-outline btn-sm theme-toggle-btn" type="button" onclick="toggleAppTheme()" title="Ganti tema tampilan" aria-label="Ganti tema tampilan" style="background:rgba(255,255,255,.10); color:#fff; border-color:rgba(255,255,255,.25);">
+          <span class="theme-toggle-dot"></span><i class="fa-solid fa-moon theme-toggle-icon"></i><span class="theme-toggle-label">Tema Gelap</span>
+        </button>
         <div id="cheatWarningBadge" class="hidden" style="font-size:12px; background:#fef3c7; color:#92400e; font-weight:700; padding:6px 12px; border-radius:8px;">
           <i class="fa-solid fa-triangle-exclamation"></i> Peringatan Pindah Tab: <span id="cheatBadgeCount">0</span>x
         </div>
@@ -5803,5 +6023,47 @@
     }
 
   </script>
+
+  <script>
+    /* ================= PENGATURAN TEMA TERANG / GELAP ================= */
+    const CBT_THEME_STORAGE_KEY = 'CBT_PRO_THEME';
+
+    function getSavedAppTheme() {
+      try {
+        return localStorage.getItem(CBT_THEME_STORAGE_KEY) === 'dark' ? 'dark' : 'light';
+      } catch (e) {
+        return document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+      }
+    }
+
+    function applyAppTheme(theme, savePreference = true) {
+      const nextTheme = theme === 'dark' ? 'dark' : 'light';
+      document.documentElement.setAttribute('data-theme', nextTheme);
+      if (savePreference) {
+        try { localStorage.setItem(CBT_THEME_STORAGE_KEY, nextTheme); } catch (e) {}
+      }
+
+      const isDark = nextTheme === 'dark';
+      const buttonIds = ['themeToggleButton', 'themeToggleStudentButton', 'themeToggleExamButton'];
+      buttonIds.forEach(id => {
+        const button = document.getElementById(id);
+        if (!button) return;
+        const icon = button.querySelector('.theme-toggle-icon');
+        const label = button.querySelector('.theme-toggle-label');
+        if (icon) icon.className = `fa-solid ${isDark ? 'fa-sun' : 'fa-moon'} theme-toggle-icon`;
+        if (label) label.textContent = isDark ? 'Tema Terang' : 'Tema Gelap';
+        button.title = isDark ? 'Ganti ke tema terang' : 'Ganti ke tema gelap';
+        button.setAttribute('aria-pressed', isDark ? 'true' : 'false');
+      });
+    }
+
+    function toggleAppTheme() {
+      applyAppTheme(getSavedAppTheme() === 'dark' ? 'light' : 'dark');
+    }
+
+    // Sinkronkan label tombol dengan tema tersimpan saat file dibuka.
+    applyAppTheme(getSavedAppTheme(), false);
+  </script>
+
 </body>
 </html>
