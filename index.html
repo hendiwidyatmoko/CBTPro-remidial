@@ -1051,6 +1051,48 @@
       }
     }
 
+
+
+    /* FIX FINAL: notifikasi/toast mengikuti tema aktif secara eksplisit.
+       Selector dibuat lebih spesifik agar tidak tertimpa style default komponen. */
+    html[data-theme="dark"] #toastContainer .toast {
+      background: #111c2e !important;
+      background-image: linear-gradient(145deg, #16243a, #0d1728) !important;
+      color: #f1f5f9 !important;
+      border: 1px solid #334761 !important;
+      border-left-width: 5px !important;
+      box-shadow: 0 18px 48px rgba(0, 0, 0, .52) !important;
+    }
+    html[data-theme="dark"] #toastContainer .toast > div,
+    html[data-theme="dark"] #toastContainer .toast span,
+    html[data-theme="dark"] #toastContainer .toast p,
+    html[data-theme="dark"] #toastContainer .toast strong {
+      color: #f1f5f9 !important;
+    }
+    html[data-theme="dark"] #toastContainer .toast.warning { border-left-color: #fbbf24 !important; }
+    html[data-theme="dark"] #toastContainer .toast.success { border-left-color: #34d399 !important; }
+    html[data-theme="dark"] #toastContainer .toast.error { border-left-color: #fb7185 !important; }
+    html[data-theme="dark"] #toastContainer .toast.info { border-left-color: #38bdf8 !important; }
+    html[data-theme="dark"] #toastContainer .toast.warning i { color: #fcd34d !important; }
+    html[data-theme="dark"] #toastContainer .toast.success i { color: #34d399 !important; }
+    html[data-theme="dark"] #toastContainer .toast.error i { color: #fda4af !important; }
+    html[data-theme="dark"] #toastContainer .toast.info i { color: #7dd3fc !important; }
+
+    html[data-theme="light"] #toastContainer .toast {
+      background: #ffffff !important;
+      background-image: none !important;
+      color: #0f172a !important;
+      border: 1px solid #e2e8f0 !important;
+      border-left-width: 5px !important;
+      box-shadow: 0 12px 30px rgba(15, 23, 42, .16) !important;
+    }
+    html[data-theme="light"] #toastContainer .toast > div,
+    html[data-theme="light"] #toastContainer .toast span,
+    html[data-theme="light"] #toastContainer .toast p,
+    html[data-theme="light"] #toastContainer .toast strong {
+      color: #0f172a !important;
+    }
+
   </style>
 </head>
 <body>
@@ -1128,6 +1170,9 @@
         </button>
         <button class="nav-btn" data-tab="tabStudents" onclick="switchTeacherTab('tabStudents')">
           <i class="fa-solid fa-user-graduate"></i> Data Siswa & Impor
+        </button>
+        <button class="nav-btn" data-tab="tabAcademicRollover" onclick="switchTeacherTab('tabAcademicRollover')">
+          <i class="fa-solid fa-arrows-rotate"></i> Pembaruan Tahun Ajaran
         </button>
 
         <div class="nav-section-label">Manajemen Soal</div>
@@ -1450,6 +1495,67 @@
                 </thead>
                 <tbody id="studentsTableBody"></tbody>
               </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== TAB: PEMBARUAN TAHUN AJARAN ==================== -->
+        <section id="tabAcademicRollover" class="teacher-tab hidden">
+          <div class="page-header">
+            <div class="page-title">
+              <h1><i class="fa-solid fa-arrows-rotate" style="color:var(--primary);"></i> Pembaruan Database Tahun Ajaran</h1>
+              <p>Naikkan kelas siswa, arsipkan siswa lulus, dan perbarui tahun pelajaran tanpa menghapus riwayat ujian maupun nilai.</p>
+            </div>
+          </div>
+
+          <div class="card" style="border-left:4px solid var(--warning);">
+            <div style="font-weight:700; margin-bottom:6px;"><i class="fa-solid fa-shield-halved" style="color:var(--warning);"></i> Penting — lakukan backup sebelum proses</div>
+            <div style="color:var(--text-muted); font-size:13px;">
+              Proses ini mengubah kelas akun siswa aktif dan menonaktifkan akun siswa yang ditandai Lulus/Alumni. Data siswa dan hasil ujian lama tetap disimpan. Sesi login siswa akan diakhiri agar perubahan kelas berlaku saat login berikutnya.
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-title" style="margin-bottom:16px;"><i class="fa-solid fa-calendar-check"></i> Tahun Pelajaran Tujuan</div>
+            <div class="form-grid">
+              <div class="form-group">
+                <label for="rolloverAcademicYear">Tahun Pelajaran Baru *</label>
+                <input type="text" id="rolloverAcademicYear" class="form-control" placeholder="2027/2028" autocomplete="off">
+              </div>
+              <div class="form-group">
+                <label for="rolloverSemester">Semester Awal Tahun Pelajaran *</label>
+                <select id="rolloverSemester" class="form-control" onchange="this.dataset.userChanged='1'">
+                  <option value="Ganjil">Ganjil</option>
+                  <option value="Genap">Genap</option>
+                </select>
+              </div>
+            </div>
+            <div id="rolloverCurrentYearInfo" style="font-size:12px;color:var(--text-muted);">Tahun pelajaran saat ini: -</div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title"><i class="fa-solid fa-file-arrow-up"></i> Upload Database Siswa Tahun Ajaran Baru</div>
+                <div style="font-size:12px;color:var(--text-muted);margin-top:4px;">Unggah daftar siswa terbaru. Kelas siswa lama akan mengikuti kelas pada file, siswa baru ditambahkan, dan siswa kelas XII/12 yang tidak ada dalam file otomatis menjadi Lulus/Alumni.</div>
+              </div>
+              <button class="btn btn-outline btn-sm" onclick="downloadAcademicRosterTemplate()"><i class="fa-solid fa-file-excel"></i> Unduh Template Excel</button>
+            </div>
+            <div class="form-grid" style="align-items:end;">
+              <div class="form-group" style="margin:0;">
+                <label for="rolloverStudentFile">Pilih File Database Siswa (.xlsx, .xls, .csv) *</label>
+                <input type="file" id="rolloverStudentFile" class="form-control" accept=".xlsx,.xls,.csv" onchange="handleAcademicRosterFile(event)">
+                <div style="font-size:11px;color:var(--text-muted);margin-top:5px;">Kolom wajib: NIS, Nama, Kelas. NISN sangat disarankan untuk pencocokan jika NIS berubah.</div>
+              </div>
+              <div class="form-group" style="margin:0;">
+                <button class="btn btn-primary btn-block" type="button" onclick="previewAcademicRosterUpdate()"><i class="fa-solid fa-clipboard-check"></i> Periksa & Preview Database</button>
+              </div>
+            </div>
+            <div id="rolloverUploadFileInfo" style="font-size:12px;color:var(--text-muted);margin-top:10px;">Belum ada file database siswa yang dipilih.</div>
+            <div id="rolloverRosterPreview" class="hidden" style="margin-top:16px;padding:14px;border:1px solid var(--border);border-radius:10px;background:var(--bg-body);"></div>
+            <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:16px;">
+              <button class="btn btn-success" type="button" id="btnApplyRosterUpdate" onclick="applyAcademicRosterUpdate()" disabled><i class="fa-solid fa-arrows-rotate"></i> Proses Update Database & Tahun Ajaran</button>
+              <button class="btn btn-outline" type="button" onclick="resetAcademicRosterUpload()"><i class="fa-solid fa-xmark"></i> Batalkan File</button>
             </div>
           </div>
         </section>
@@ -2759,7 +2865,7 @@
         const isAdmin = STATE.session.IsAdmin !== false;
         const roleLabel = isAdmin ? 'Administrator' : 'Guru Mapel';
         document.getElementById('topbarTeacherName').innerHTML = `<i class="fa-solid fa-user-tie"></i> ${escapeHtml(STATE.session.FullName)} (${roleLabel})`;
-        const adminOnlyTabs = ['tabSettings', 'tabTeachers', 'tabSubjects', 'tabClasses', 'tabStudents', 'tabPrintAdmin'];
+        const adminOnlyTabs = ['tabSettings', 'tabTeachers', 'tabSubjects', 'tabClasses', 'tabStudents', 'tabAcademicRollover', 'tabPrintAdmin'];
         document.querySelectorAll('.sidebar-nav .nav-btn').forEach(btn => {
           const t = btn.getAttribute('data-tab');
           btn.classList.toggle('hidden', !isAdmin && adminOnlyTabs.includes(t));
@@ -2796,6 +2902,8 @@
         loadFilteredQuestions();
       } else if (tabId === 'tabMonitoring') {
         loadMonitoringData();
+      } else if (tabId === 'tabAcademicRollover') {
+        renderAcademicYearRolloverPanel();
       }
     }
 
@@ -2831,6 +2939,7 @@
       renderSubjectsTable();
       renderClassesTable();
       renderStudentsTable();
+      renderAcademicYearRolloverPanel();
       renderBanksTable();
       renderExamsTable();
     }
@@ -2890,6 +2999,246 @@
         printGradeClass.innerHTML = '<option value="">-- Pilih Kelas --</option>' +
           STATE.master.classes.map(cls => `<option value="${cls.ClassID}">${escapeHtml(cls.ClassName)} (Kelas ${escapeHtml(cls.GradeLevel)})</option>`).join('');
       }
+    }
+
+    /* ================= PEMBARUAN DATABASE TAHUN AJARAN VIA UPLOAD ROSTER ================= */
+    window._academicRosterRows = [];
+    window._academicRosterPreview = null;
+
+    function rolloverGradeNumber(cls) {
+      const raw = String((cls && cls.GradeLevel) || '').trim().toUpperCase();
+      const numeric = parseInt(raw.replace(/\D/g, ''), 10);
+      if (Number.isFinite(numeric)) return numeric;
+      if (raw === 'XII') return 12;
+      if (raw === 'XI') return 11;
+      if (raw === 'X') return 10;
+      const nm = String((cls && cls.ClassName) || '').toUpperCase().trim();
+      if (/^(KELAS\s*)?XII([ .-]|$)/.test(nm)) return 12;
+      if (/^(KELAS\s*)?XI([ .-]|$)/.test(nm)) return 11;
+      if (/^(KELAS\s*)?X([ .-]|$)/.test(nm)) return 10;
+      const n = nm.match(/^(KELAS\s*)?(\d{1,2})([ .-]|$)/);
+      return n ? Number(n[2]) : NaN;
+    }
+
+    function rolloverNextAcademicYear(year) {
+      const m = String(year || '').match(/^(\d{4})\s*\/\s*(\d{4})$/);
+      return m ? `${Number(m[1]) + 1}/${Number(m[2]) + 1}` : '';
+    }
+
+    function renderAcademicYearRolloverPanel() {
+      const currentYear = String((STATE.settings || {}).ACADEMIC_YEAR || '').trim();
+      const info = document.getElementById('rolloverCurrentYearInfo');
+      if (info) info.textContent = `Tahun pelajaran saat ini: ${currentYear || '-'} | Semester: ${(STATE.settings || {}).SEMESTER || '-'}`;
+      const yearInput = document.getElementById('rolloverAcademicYear');
+      if (yearInput && (!yearInput.value || yearInput.dataset.sourceYear !== currentYear)) {
+        yearInput.value = rolloverNextAcademicYear(currentYear) || '';
+        yearInput.dataset.sourceYear = currentYear;
+      }
+      const semInput = document.getElementById('rolloverSemester');
+      if (semInput && !semInput.dataset.userChanged) semInput.value = 'Ganjil';
+    }
+
+    function downloadAcademicRosterTemplate() {
+      const sample = [
+        { NIS: '2027001', NISN: '0123456789', Nama: 'Contoh Siswa Baru', Kelas: 'X.A', Tingkat: '10', Username: '', Password: '' },
+        { NIS: '2025001', NISN: '0101234567', Nama: 'Contoh Siswa Naik Kelas', Kelas: 'XI.A', Tingkat: '11', Username: '', Password: '' }
+      ];
+      const ws = XLSX.utils.json_to_sheet(sample);
+      ws['!cols'] = [{wch:16},{wch:18},{wch:28},{wch:14},{wch:10},{wch:18},{wch:18}];
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Database_Siswa_Baru');
+      XLSX.writeFile(wb, 'Template_Update_Database_Siswa_Tahun_Ajaran.xlsx');
+    }
+
+    function normalizeRosterHeader(value) {
+      return String(value || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    }
+
+    function mapRosterExcelRow(row) {
+      const values = {};
+      Object.keys(row || {}).forEach(key => { values[normalizeRosterHeader(key)] = row[key]; });
+      const take = (...keys) => {
+        for (const key of keys) {
+          const value = values[normalizeRosterHeader(key)];
+          if (value !== undefined && value !== null && String(value).trim() !== '') return String(value).trim();
+        }
+        return '';
+      };
+      return {
+        NIS: take('NIS', 'Nomor Induk Siswa'),
+        NISN: take('NISN', 'Nomor Induk Siswa Nasional'),
+        Nama: take('Nama', 'Nama Siswa', 'FullName', 'Name'),
+        Kelas: take('Kelas', 'Nama Kelas', 'ClassName', 'Class', 'Rombel'),
+        Tingkat: take('Tingkat', 'GradeLevel', 'Level'),
+        Username: take('Username', 'User Name'),
+        Password: take('Password', 'Kata Sandi')
+      };
+    }
+
+    async function handleAcademicRosterFile(event) {
+      const file = event && event.target && event.target.files ? event.target.files[0] : null;
+      window._academicRosterRows = [];
+      window._academicRosterPreview = null;
+      const preview = document.getElementById('rolloverRosterPreview');
+      const applyBtn = document.getElementById('btnApplyRosterUpdate');
+      if (preview) { preview.classList.add('hidden'); preview.innerHTML = ''; }
+      if (applyBtn) applyBtn.disabled = true;
+      if (!file) {
+        const info = document.getElementById('rolloverUploadFileInfo');
+        if (info) info.textContent = 'Belum ada file database siswa yang dipilih.';
+        return;
+      }
+      try {
+        const buffer = await file.arrayBuffer();
+        const workbook = XLSX.read(buffer, { type: 'array', cellText: true, cellDates: false });
+        const sheet = workbook.Sheets[workbook.SheetNames[0]];
+        const rawRows = XLSX.utils.sheet_to_json(sheet, { defval: '', raw: false });
+        const rows = rawRows.map(mapRosterExcelRow).filter(r => r.NIS || r.Nama || r.Kelas);
+        if (!rows.length) throw new Error('File tidak memiliki baris data siswa.');
+        const missing = rows.findIndex(r => !r.NIS || !r.Nama || !r.Kelas);
+        if (missing >= 0) throw new Error(`Baris data ke-${missing + 2} belum lengkap. NIS, Nama, dan Kelas wajib diisi.`);
+        const seenNis = new Set();
+        const seenNisn = new Set();
+        for (let i = 0; i < rows.length; i++) {
+          const nis = rows[i].NIS.trim();
+          const nisn = rows[i].NISN.trim();
+          if (seenNis.has(nis)) throw new Error(`NIS ${nis} tercantum lebih dari satu kali (baris data ke-${i + 2}).`);
+          seenNis.add(nis);
+          if (nisn) {
+            if (seenNisn.has(nisn)) throw new Error(`NISN ${nisn} tercantum lebih dari satu kali (baris data ke-${i + 2}).`);
+            seenNisn.add(nisn);
+          }
+        }
+        window._academicRosterRows = rows;
+        const info = document.getElementById('rolloverUploadFileInfo');
+        if (info) info.textContent = `${file.name} · ${rows.length} baris siswa siap diperiksa.`;
+        showToast(`File terbaca: ${rows.length} data siswa. Klik Periksa & Preview Database.`, 'success');
+      } catch (err) {
+        window._academicRosterRows = [];
+        showToast('File tidak dapat dibaca: ' + err.message, 'error');
+      }
+    }
+
+    function findExistingStudentForRoster(row, existingStudents) {
+      const nisMatches = existingStudents.filter(s => String(s.NIS || '').trim() === row.NIS.trim());
+      const nisnMatches = row.NISN ? existingStudents.filter(s => String(s.NISN || '').trim() === row.NISN.trim()) : [];
+      const ids = new Set([...nisMatches, ...nisnMatches].map(s => String(s.StudentID)));
+      if (ids.size > 1) return { conflict: true };
+      return { student: nisMatches[0] || nisnMatches[0] || null };
+    }
+
+    function previewAcademicRosterUpdate() {
+      const year = String(document.getElementById('rolloverAcademicYear')?.value || '').trim();
+      const semester = document.getElementById('rolloverSemester')?.value || 'Ganjil';
+      const rows = window._academicRosterRows || [];
+      if (!year) { showToast('Tahun pelajaran baru wajib diisi.', 'warning'); return; }
+      if (year === String((STATE.settings || {}).ACADEMIC_YEAR || '').trim()) { showToast('Tahun pelajaran baru tidak boleh sama dengan tahun pelajaran saat ini.', 'warning'); return; }
+      if (!rows.length) { showToast('Pilih dan baca file database siswa terlebih dahulu.', 'warning'); return; }
+
+      const existing = (STATE.master.students || []);
+      const knownClassNames = new Set((STATE.master.classes || []).map(c => String(c.ClassName || '').trim().toLowerCase()));
+      const unmatchedClasses = [...new Set(rows.map(r => r.Kelas).filter(name => !knownClassNames.has(String(name).trim().toLowerCase())))];
+      const unrecognizedClasses = unmatchedClasses.filter(name => !Number.isFinite(rolloverGradeNumber({ ClassName: name, GradeLevel: (rows.find(r => r.Kelas === name) || {}).Tingkat })));
+      if (unrecognizedClasses.length) {
+        showToast('Tingkat kelas tidak dikenali untuk: ' + unrecognizedClasses.join(', ') + '. Isi kolom Tingkat pada file atau buat kelas tersebut di Data Kelas.', 'error');
+        return;
+      }
+      const matchedIds = new Set();
+      const previewRows = [];
+      let updatedCount = 0, newCount = 0, reactivatedCount = 0;
+      for (const row of rows) {
+        const match = findExistingStudentForRoster(row, existing);
+        if (match.conflict) {
+          showToast(`NIS ${row.NIS} dan NISN ${row.NISN} merujuk ke dua siswa lama yang berbeda. Perbaiki file sebelum melanjutkan.`, 'error');
+          return;
+        }
+        const old = match.student;
+        if (old && matchedIds.has(String(old.StudentID))) {
+          showToast(`Data siswa ${row.Nama} terhubung ke siswa lama yang sama lebih dari satu kali. Periksa NIS/NISN.`, 'error');
+          return;
+        }
+        if (old) {
+          matchedIds.add(String(old.StudentID));
+          if (String(old.StudentStatus || 'AKTIF').toUpperCase() === 'LULUS') reactivatedCount++;
+          if (String(old.ClassName || '').trim().toLowerCase() !== row.Kelas.trim().toLowerCase()) updatedCount++;
+          previewRows.push({ status: String(old.StudentStatus || 'AKTIF').toUpperCase() === 'LULUS' ? 'Diaktifkan kembali' : (String(old.ClassName || '').trim().toLowerCase() !== row.Kelas.trim().toLowerCase() ? 'Pindah kelas' : 'Data diperbarui'), ...row });
+        } else {
+          newCount++;
+          previewRows.push({ status: 'Siswa baru', ...row });
+        }
+      }
+
+      const classesById = new Map((STATE.master.classes || []).map(c => [String(c.ClassID), c]));
+      const graduates = existing.filter(s => {
+        if (String(s.StudentStatus || 'AKTIF').toUpperCase() === 'LULUS' || matchedIds.has(String(s.StudentID))) return false;
+        const cls = classesById.get(String(s.ClassID)) || { ClassName: s.ClassName, GradeLevel: '' };
+        return rolloverGradeNumber(cls) === 12;
+      });
+      const preview = document.getElementById('rolloverRosterPreview');
+      preview.innerHTML = `
+        <div style="font-weight:800;margin-bottom:10px;"><i class="fa-solid fa-clipboard-check" style="color:var(--success);"></i> Hasil Preview Database Siswa</div>
+        <div class="stats-grid" style="margin-bottom:12px;">
+          <div class="stat-card"><div class="stat-info"><h3>${rows.length}</h3><p>Data dalam file baru</p></div></div>
+          <div class="stat-card"><div class="stat-info"><h3>${updatedCount}</h3><p>Siswa berpindah kelas</p></div></div>
+          <div class="stat-card"><div class="stat-info"><h3>${newCount}</h3><p>Siswa baru ditambahkan</p></div></div>
+          <div class="stat-card"><div class="stat-info"><h3>${graduates.length}</h3><p>Kelas XII/12 menjadi alumni</p></div></div>
+          <div class="stat-card"><div class="stat-info"><h3>${unmatchedClasses.length}</h3><p>Kelas baru dibuat otomatis</p></div></div>
+        </div>
+        ${reactivatedCount ? `<p style="font-size:12px;color:var(--warning);margin-bottom:8px;">${reactivatedCount} siswa berstatus Lulus/Alumni ditemukan kembali pada file baru dan akan diaktifkan.</p>` : ''}
+        <p style="font-size:12px;color:var(--text-muted);margin-bottom:10px;">Tahun tujuan: <strong>${escapeHtml(year)}</strong> · Semester: <strong>${escapeHtml(semester)}</strong>. Pencocokan menggunakan NIS terlebih dahulu, lalu NISN.</p>
+        <div class="table-responsive" style="max-height:320px;overflow:auto;">
+          <table class="data-table"><thead><tr><th>No.</th><th>NIS</th><th>Nama</th><th>Kelas Baru</th><th>Status Proses</th></tr></thead><tbody>
+          ${previewRows.slice(0, 30).map((r, i) => `<tr><td>${i + 1}</td><td>${escapeHtml(r.NIS)}</td><td>${escapeHtml(r.Nama)}</td><td>${escapeHtml(r.Kelas)}</td><td><span class="badge ${r.status === 'Siswa baru' ? 'badge-blue' : (r.status === 'Diaktifkan kembali' ? 'badge-yellow' : 'badge-green')}">${escapeHtml(r.status)}</span></td></tr>`).join('')}
+          </tbody></table>
+        </div>
+        ${previewRows.length > 30 ? `<div style="font-size:11px;color:var(--text-muted);margin-top:6px;">Menampilkan 30 dari ${previewRows.length} baris.</div>` : ''}
+        ${graduates.length ? `<details style="margin-top:12px;"><summary style="cursor:pointer;font-weight:700;color:var(--warning);">Lihat ${graduates.length} siswa kelas XII/12 yang akan menjadi Lulus/Alumni</summary><ul style="padding-left:20px;margin-top:8px;font-size:12px;">${graduates.map(s => `<li>${escapeHtml(s.NIS)} — ${escapeHtml(s.FullName)} (${escapeHtml(s.ClassName)})</li>`).join('')}</ul></details>` : '<p style="font-size:12px;color:var(--success);margin-top:10px;">Tidak ada siswa kelas XII/12 yang perlu ditandai Lulus/Alumni.</p>'}
+        <div style="font-size:12px;color:var(--danger);margin-top:12px;font-weight:600;">Periksa seluruh ringkasan sebelum memproses. Siswa kelas XII/12 yang muncul di file baru tidak otomatis diluluskan karena dianggap masih tercatat aktif.</div>`;
+      preview.classList.remove('hidden');
+      window._academicRosterPreview = { AcademicYear: year, Semester: semester, Students: rows, counts: { updatedCount, newCount, graduatedCount: graduates.length, reactivatedCount, createdClassCount: unmatchedClasses.length } };
+      document.getElementById('btnApplyRosterUpdate').disabled = false;
+      showToast('Preview selesai. Periksa ringkasan sebelum memproses database.', 'success');
+    }
+
+    function resetAcademicRosterUpload() {
+      window._academicRosterRows = [];
+      window._academicRosterPreview = null;
+      const input = document.getElementById('rolloverStudentFile');
+      if (input) input.value = '';
+      const info = document.getElementById('rolloverUploadFileInfo');
+      if (info) info.textContent = 'Belum ada file database siswa yang dipilih.';
+      const preview = document.getElementById('rolloverRosterPreview');
+      if (preview) { preview.innerHTML = ''; preview.classList.add('hidden'); }
+      const applyBtn = document.getElementById('btnApplyRosterUpdate');
+      if (applyBtn) applyBtn.disabled = true;
+    }
+
+    async function applyAcademicRosterUpdate() {
+      const preview = window._academicRosterPreview;
+      if (!preview || !preview.Students || !preview.Students.length) {
+        showToast('Periksa dan preview file database terlebih dahulu.', 'warning');
+        return;
+      }
+      const c = preview.counts || {};
+      const oldYear = String((STATE.settings || {}).ACADEMIC_YEAR || 'tahun sebelumnya');
+      const prompt = `Proses pembaruan database ${oldYear} menjadi ${preview.AcademicYear} (${preview.Semester})?\n\n` +
+        `${preview.Students.length} siswa ada di file baru.\n` +
+        `${c.updatedCount || 0} siswa berpindah kelas.\n` +
+        `${c.newCount || 0} siswa baru akan ditambahkan.\n` +
+        `${c.graduatedCount || 0} siswa kelas XII/12 yang tidak ada dalam file akan ditandai LULUS/ALUMNI.\n` +
+        `${c.reactivatedCount || 0} alumni yang muncul kembali akan diaktifkan.\n\n` +
+        `Akun dan sesi login siswa akan disesuaikan. Riwayat ujian/nilai lama tetap dipertahankan. Pastikan backup database sudah dibuat. Lanjutkan?`;
+      if (!confirm(prompt)) return;
+      const payload = { AcademicYear: preview.AcademicYear, Semester: preview.Semester, Students: preview.Students };
+      const res = await callBackend('importNewAcademicRoster', [STATE.token, payload], 'Memperbarui database siswa dan tahun ajaran...');
+      if (!res || !res.success) {
+        showToast((res && res.message) || 'Pembaruan database gagal.', 'error');
+        return;
+      }
+      showToast(res.message || 'Database siswa berhasil diperbarui.', 'success');
+      resetAcademicRosterUpload();
+      await refreshTeacherData();
+      renderAcademicYearRolloverPanel();
     }
 
     /* ================= PENGATURAN IDENTITAS SEKOLAH ================= */
@@ -3207,9 +3556,12 @@
           <td><strong>${escapeHtml(s.NIS)}</strong></td>
           <td>${escapeHtml(s.NISN || '-')}</td>
           <td>${escapeHtml(s.FullName)}</td>
-          <td><span class="badge badge-blue">${escapeHtml(s.ClassName)}</span></td>
+          <td>
+            <span class="badge badge-blue">${escapeHtml(s.ClassName)}</span>
+            ${String(s.StudentStatus || 'AKTIF').toUpperCase() === 'LULUS' ? '<div style="margin-top:4px;"><span class="badge badge-yellow">LULUS / ALUMNI</span></div>' : ''}
+          </td>
           <td>${escapeHtml(s.Username)}</td>
-          <td>${s.IsLoggedIn ? '<span class="badge badge-green">Aktif / Terkunci</span>' : '<span class="badge badge-gray">Offline</span>'}</td>
+          <td>${String(s.StudentStatus || 'AKTIF').toUpperCase() === 'LULUS' ? '<span class="badge badge-yellow">Akun Dinonaktifkan</span>' : (s.IsLoggedIn ? '<span class="badge badge-green">Aktif / Terkunci</span>' : '<span class="badge badge-gray">Offline</span>')}</td>
           <td>
             <button class="btn btn-warning btn-sm" onclick="handleResetStudentLogin('${s.StudentID}', '${escapeHtml(s.FullName)}')" title="Reset Login Siswa"><i class="fa-solid fa-unlock-keyhole"></i></button>
             <button class="btn btn-outline btn-sm" onclick="openStudentModal('${s.StudentID}')" title="Edit Siswa"><i class="fa-solid fa-pen"></i></button>
@@ -5681,7 +6033,7 @@
 
     async function generateExamCardsPreview() {
       const clsId = document.getElementById('printCardClassSelect').value;
-      const list = STATE.master.students.filter(s => !clsId || String(s.ClassID) === String(clsId));
+      const list = STATE.master.students.filter(s => String(s.StudentStatus || 'AKTIF').toUpperCase() !== 'LULUS' && (!clsId || String(s.ClassID) === String(clsId)));
       if (list.length === 0) {
         showToast('Tidak ada data siswa untuk dicetak.', 'warning');
         return;
@@ -5736,7 +6088,7 @@
       const examId = document.getElementById('printAttExamSelect').value;
       const clsId = document.getElementById('printAttClassSelect').value;
       const ex = STATE.master.exams.find(e => String(e.ExamID) === String(examId));
-      const list = STATE.master.students.filter(s => !clsId || String(s.ClassID) === String(clsId));
+      const list = STATE.master.students.filter(s => String(s.StudentStatus || 'AKTIF').toUpperCase() !== 'LULUS' && (!clsId || String(s.ClassID) === String(clsId)));
       if (list.length === 0) {
         showToast('Tidak ada data siswa pada kelas terpilih.', 'warning');
         return;
