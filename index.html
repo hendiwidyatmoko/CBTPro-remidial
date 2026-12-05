@@ -866,7 +866,7 @@
           <i class="fa-solid fa-shield-halved"></i> Monitoring & Reset Login
         </button>
         <button class="nav-btn" data-tab="tabPrintAdmin" onclick="switchTeacherTab('tabPrintAdmin')">
-          <i class="fa-solid fa-print"></i> Cetak Kartu & Daftar Hadir
+          <i class="fa-solid fa-print"></i> Cetak Kartu, Hadir & Nilai
         </button>
       </nav>
 
@@ -1442,12 +1442,19 @@
             <div class="card">
               <div class="card-header">
                 <div class="card-title"><i class="fa-solid fa-table-list"></i> Daftar Nilai Peserta Ujian</div>
+                <div class="toolbar-filter no-print" style="margin:0; gap:8px;">
+                  <label for="reportClassFilter" style="font-weight:700;">Filter Kelas:</label>
+                  <select id="reportClassFilter" class="form-control" style="min-width:170px;" onchange="applyReportClassFilter()">
+                    <option value="">Semua Kelas</option>
+                  </select>
+                  <span id="reportRowsInfo" style="font-size:12px; color:var(--text-muted);"></span>
+                </div>
               </div>
               <div class="table-responsive">
                 <table class="data-table">
                   <thead>
                     <tr>
-                      <th>Peringkat</th>
+                      <th>No.</th>
                       <th>NIS</th>
                       <th>Nama Siswa</th>
                       <th>Kelas</th>
@@ -1640,8 +1647,8 @@
         <section id="tabPrintAdmin" class="teacher-tab hidden">
           <div class="page-header no-print">
             <div class="page-title">
-              <h1>Cetak Kartu Peserta & Daftar Hadir Ujian</h1>
-              <p>Siapkan dokumen administrasi pelaksanaan ujian siap cetak (Format Kertas A4).</p>
+              <h1>Cetak Kartu Peserta, Daftar Hadir & Nilai</h1>
+              <p>Siapkan dokumen administrasi ujian dan cetak rekap nilai siswa (Format Kertas A4).</p>
             </div>
           </div>
 
@@ -1686,6 +1693,30 @@
                 <i class="fa-solid fa-eye"></i> Tampilkan Preview Daftar Hadir
               </button>
             </div>
+          </div>
+
+          <div class="card no-print" style="margin-top:0;">
+            <div class="card-title" style="margin-bottom:14px;"><i class="fa-solid fa-file-invoice" style="color:var(--primary);"></i> Cetak Nilai Siswa</div>
+            <div class="form-grid" style="align-items:end;">
+              <div class="form-group" style="margin-bottom:0;">
+                <label for="printGradeSubjectSelect">Pilih Mata Pelajaran</label>
+                <select id="printGradeSubjectSelect" class="form-control">
+                  <option value="">-- Pilih Mata Pelajaran --</option>
+                </select>
+              </div>
+              <div class="form-group" style="margin-bottom:0;">
+                <label for="printGradeClassSelect">Pilih Kelas</label>
+                <select id="printGradeClassSelect" class="form-control">
+                  <option value="">-- Pilih Kelas --</option>
+                </select>
+              </div>
+              <div class="form-group" style="margin-bottom:0;">
+                <button class="btn btn-primary btn-block" onclick="generatePrintGradePreview()">
+                  <i class="fa-solid fa-eye"></i> Tampilkan Preview Nilai
+                </button>
+              </div>
+            </div>
+            <p style="font-size:12px; color:var(--text-muted); margin-top:10px;">Nilai yang dicetak adalah nilai tertinggi setiap siswa dari seluruh percobaan ujian/remedial pada mata pelajaran yang dipilih.</p>
           </div>
 
           <div id="printPreviewWrapper" class="card hidden">
@@ -1737,28 +1768,6 @@
           <div class="card-title"><i class="fa-solid fa-laptop-code" style="color:var(--primary);"></i> Daftar Ujian Tersedia Untuk Kelas Anda</div>
         </div>
         <div id="studentAvailableExamsContainer" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(310px, 1fr)); gap:16px;"></div>
-      </div>
-
-      <div class="card">
-        <div class="card-header">
-          <div class="card-title"><i class="fa-solid fa-clock-rotate-left" style="color:var(--secondary);"></i> Riwayat Ujian yang Telah Dikerjakan</div>
-        </div>
-        <div class="table-responsive">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th>Nama Ujian</th>
-                <th>Mata Pelajaran</th>
-                <th>Waktu Pengumpulan</th>
-                <th>Benar / Salah</th>
-                <th>Nilai Akhir</th>
-                <th>Status</th>
-                <th>Pembahasan</th>
-              </tr>
-            </thead>
-            <tbody id="studentHistoryTableBody"></tbody>
-          </table>
-        </div>
       </div>
     </div>
   </div>
@@ -2572,6 +2581,17 @@
 
       const attCls = document.getElementById('printAttClassSelect');
       if (attCls) attCls.innerHTML = clsFilter.innerHTML;
+
+      const printGradeSubject = document.getElementById('printGradeSubjectSelect');
+      if (printGradeSubject) {
+        printGradeSubject.innerHTML = '<option value="">-- Pilih Mata Pelajaran --</option>' +
+          STATE.master.subjects.map(sub => `<option value="${sub.SubjectID}">${escapeHtml(sub.SubjectName)}</option>`).join('');
+      }
+      const printGradeClass = document.getElementById('printGradeClassSelect');
+      if (printGradeClass) {
+        printGradeClass.innerHTML = '<option value="">-- Pilih Kelas --</option>' +
+          STATE.master.classes.map(cls => `<option value="${cls.ClassID}">${escapeHtml(cls.ClassName)} (Kelas ${escapeHtml(cls.GradeLevel)})</option>`).join('');
+      }
     }
 
     /* ================= PENGATURAN IDENTITAS SEKOLAH ================= */
@@ -4233,16 +4253,119 @@
       renderItemAnalysisView(res);
     }
 
+    // Ambil satu hasil terbaik untuk setiap siswa.
+    // Riwayat percobaan tetap tersimpan di database; hanya rekap tampil/unduh yang diringkas.
+    function getBestAttemptPerStudent(results) {
+      const bestByStudent = new Map();
+      (Array.isArray(results) ? results : []).forEach(r => {
+        const studentKey = String(r.StudentID || r.NIS || `${r.StudentName || ''}|${r.ClassName || ''}`).trim().toLowerCase();
+        if (!studentKey) return;
+        const old = bestByStudent.get(studentKey);
+        const score = Number(r.FinalGrade) || 0;
+        const oldScore = old ? (Number(old.FinalGrade) || 0) : -Infinity;
+        const submitTime = String(r.SubmitTime || '');
+        const oldSubmitTime = old ? String(old.SubmitTime || '') : '';
+        if (!old || score > oldScore || (score === oldScore && submitTime > oldSubmitTime)) {
+          bestByStudent.set(studentKey, r);
+        }
+      });
+
+      return Array.from(bestByStudent.values()).sort((a, b) => {
+        const byName = String(a.StudentName || '').localeCompare(String(b.StudentName || ''), 'id', { sensitivity: 'base' });
+        if (byName !== 0) return byName;
+        return String(a.NIS || '').localeCompare(String(b.NIS || ''), 'id', { numeric: true, sensitivity: 'base' });
+      });
+    }
+
+    function getFilteredReportRows() {
+      const data = STATE.currentReportData;
+      if (!data) return [];
+      const rows = data.bestParticipantResults || (data.bestParticipantResults = getBestAttemptPerStudent(data.participantResults || []));
+      const filterEl = document.getElementById('reportClassFilter');
+      const selectedClass = filterEl ? filterEl.value : '';
+      return rows.filter(r => !selectedClass || String(r.ClassName || '') === selectedClass)
+        .sort((a, b) => String(a.StudentName || '').localeCompare(String(b.StudentName || ''), 'id', { sensitivity: 'base' }));
+    }
+
+    function populateReportClassFilter(data) {
+      const filterEl = document.getElementById('reportClassFilter');
+      if (!filterEl) return;
+      const oldValue = filterEl.value;
+      const rows = data.bestParticipantResults || [];
+      const classNames = Array.from(new Set(rows.map(r => String(r.ClassName || '').trim()).filter(Boolean)))
+        .sort((a, b) => a.localeCompare(b, 'id', { numeric: true, sensitivity: 'base' }));
+      filterEl.innerHTML = '<option value="">Semua Kelas</option>' + classNames
+        .map(name => `<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`).join('');
+      if (classNames.includes(oldValue)) filterEl.value = oldValue;
+      else filterEl.value = '';
+    }
+
+    function applyReportClassFilter() {
+      const data = STATE.currentReportData;
+      if (!data) return;
+      const rows = getFilteredReportRows();
+      const count = rows.length;
+      const grades = rows.map(r => Number(r.FinalGrade) || 0);
+      const average = count ? grades.reduce((sum, value) => sum + value, 0) / count : 0;
+      const highest = count ? Math.max(...grades) : 0;
+      const lowest = count ? Math.min(...grades) : 0;
+      const passed = rows.filter(r => String(r.IsPassed || '').toUpperCase() === 'TUNTAS').length;
+      const failed = count - passed;
+      const passPercentage = count ? (passed / count) * 100 : 0;
+
+      document.getElementById('repTotalParticipants').textContent = count;
+      document.getElementById('repAvgGrade').textContent = average.toFixed(2);
+      document.getElementById('repMaxMinGrade').textContent = `${highest.toFixed(2)} / ${lowest.toFixed(2)}`;
+      document.getElementById('repPassRate').textContent = `${passPercentage.toFixed(1)}%`;
+      document.getElementById('repPassDetailText').textContent = `Tuntas: ${passed} | Belum: ${failed}`;
+
+      const info = document.getElementById('reportRowsInfo');
+      const filterEl = document.getElementById('reportClassFilter');
+      if (info) info.textContent = `${count} siswa (nilai terbaik, nama A–Z)`;
+      const tbody = document.getElementById('resultsReportTableBody');
+      if (!count) {
+        tbody.innerHTML = '<tr><td colspan="11" style="text-align:center; padding:20px; color:var(--text-muted);">Tidak ada hasil ujian untuk kelas yang dipilih.</td></tr>';
+      } else {
+        tbody.innerHTML = rows.map((r, idx) => `
+          <tr>
+            <td><strong>${idx + 1}</strong></td>
+            <td>${escapeHtml(r.NIS || '')}</td>
+            <td><strong>${escapeHtml(r.StudentName || '')}</strong></td>
+            <td>${escapeHtml(r.ClassName || '')}</td>
+            <td style="color:var(--success); font-weight:700;">${Number(r.CorrectCount) || 0}</td>
+            <td style="color:var(--danger); font-weight:700;">${Number(r.WrongCount) || 0}</td>
+            <td>${Number(r.UnansweredCount) || 0}</td>
+            <td>${Number(r.TotalScoreObtained) || 0} / ${Number(r.TotalMaxScore) || 0}</td>
+            <td class="final-grade-print"><strong>${Number(r.FinalGrade || 0).toFixed(2)}</strong></td>
+            <td>
+              <span class="badge ${String(r.IsPassed || '').toUpperCase() === 'TUNTAS' ? 'badge-green' : 'badge-red'}">${escapeHtml(r.IsPassed || '-')}</span>
+            </td>
+            <td class="no-print">
+              <button class="btn btn-outline btn-sm" onclick="openParticipantDetailModal('${String(r.ParticipantID || '').replace(/'/g, '')}')">
+                <i class="fa-solid fa-eye"></i> Detail Jawaban
+              </button>
+            </td>
+          </tr>
+        `).join('');
+      }
+
+      // Cantumkan kelas yang dipilih pada kop laporan cetak.
+      const ex = data.exam || {};
+      const titleEl = document.getElementById('printExamTitleResults');
+      if (titleEl) {
+        const classLabel = filterEl && filterEl.value ? ` | KELAS: ${filterEl.value}` : ' | SEMUA KELAS';
+        titleEl.textContent = `LAPORAN HASIL UJIAN: ${ex.ExamTitle || ''} | MATA PELAJARAN: ${ex.SubjectName || ''} | KKM: ${ex.KKM || 0}${classLabel}`;
+      }
+    }
+
     function renderExamResultsReportView(data) {
       document.getElementById('reportContentContainer').classList.remove('hidden');
-      const st = data.summaryStats;
-      const ex = data.exam;
+      const ex = data.exam || {};
+      data.bestParticipantResults = getBestAttemptPerStudent(data.participantResults || []);
 
       document.getElementById('printLogoResults').src = STATE.settings.SCHOOL_LOGO || '';
       document.getElementById('printSchoolNameResults').textContent = STATE.settings.SCHOOL_NAME || '';
       document.getElementById('printSchoolAddressResults').textContent = STATE.settings.SCHOOL_ADDRESS || '';
-      document.getElementById('printExamTitleResults').textContent =
-        `LAPORAN HASIL UJIAN: ${ex.ExamTitle} | MATA PELAJARAN: ${ex.SubjectName} | KKM: ${ex.KKM} | MAKS. NON-ESSAY: ${(ex.MaxNonEssayScore !== undefined && ex.MaxNonEssayScore !== null && ex.MaxNonEssayScore !== '') ? ex.MaxNonEssayScore : 100}`;
       const pPrinc = document.getElementById('printRepPrincipalName');
       const pNip = document.getElementById('printRepPrincipalNip');
       const pTch = document.getElementById('printRepTeacherName');
@@ -4250,34 +4373,8 @@
       if (pNip) pNip.textContent = 'NIP. ' + (STATE.settings.PRINCIPAL_NIP || '-');
       if (pTch) pTch.textContent = ex.TeacherName || (STATE.session ? STATE.session.FullName : '-');
 
-      document.getElementById('repTotalParticipants').textContent = st.totalParticipants;
-      document.getElementById('repAvgGrade').textContent = st.averageGrade;
-      document.getElementById('repMaxMinGrade').textContent = `${st.highestGrade} / ${st.lowestGrade}`;
-      document.getElementById('repPassRate').textContent = `${st.passPercentage}%`;
-      document.getElementById('repPassDetailText').textContent = `Tuntas: ${st.passedCount} | Belum: ${st.failedCount}`;
-
-      const tbody = document.getElementById('resultsReportTableBody');
-      tbody.innerHTML = (data.participantResults || []).map((r, idx) => `
-        <tr>
-          <td><strong>#${idx + 1}</strong></td>
-          <td>${escapeHtml(r.NIS)}</td>
-          <td><strong>${escapeHtml(r.StudentName)}</strong></td>
-          <td>${escapeHtml(r.ClassName)}</td>
-          <td style="color:var(--success); font-weight:700;">${r.CorrectCount}</td>
-          <td style="color:var(--danger); font-weight:700;">${r.WrongCount}</td>
-          <td>${r.UnansweredCount}</td>
-          <td>${r.TotalScoreObtained} / ${r.TotalMaxScore}</td>
-          <td class="final-grade-print"><strong>${Number(r.FinalGrade).toFixed(2)}</strong></td>
-          <td>
-            <span class="badge ${r.IsPassed === 'TUNTAS' ? 'badge-green' : 'badge-red'}">${escapeHtml(r.IsPassed)}</span>
-          </td>
-          <td class="no-print">
-            <button class="btn btn-outline btn-sm" onclick="openParticipantDetailModal('${r.ParticipantID}')">
-              <i class="fa-solid fa-eye"></i> Detail Jawaban
-            </button>
-          </td>
-        </tr>
-      `).join('');
+      populateReportClassFilter(data);
+      applyReportClassFilter();
     }
 
     function renderItemAnalysisView(data) {
@@ -4412,8 +4509,13 @@
         showToast('Tampilkan laporan ujian terlebih dahulu sebelum mengekspor ke Excel.', 'warning');
         return;
       }
-      const rows = STATE.currentReportData.participantResults.map((r, i) => ({
-        Peringkat: i + 1,
+      const reportRows = getFilteredReportRows();
+      if (!reportRows.length) {
+        showToast('Tidak ada nilai untuk kelas yang dipilih.', 'warning');
+        return;
+      }
+      const rows = reportRows.map((r, i) => ({
+        No: i + 1,
         NIS: r.NIS,
         Nama_Siswa: r.StudentName,
         Kelas: r.ClassName,
@@ -4422,14 +4524,23 @@
         Tidak_Dijawab: r.UnansweredCount,
         Skor_Perolehan: r.TotalScoreObtained,
         Skor_Maksimal: r.TotalMaxScore,
-        Nilai_Akhir: r.FinalGrade,
+        Nilai_Akhir_Tertinggi: r.FinalGrade,
         Status_Ketuntasan: r.IsPassed,
-        Waktu_Selesai: r.SubmitTime
+        Waktu_Percobaan_Terpilih: r.SubmitTime,
+        ParticipantID_Detail: r.ParticipantID
       }));
       const ws = XLSX.utils.json_to_sheet(rows);
+      ws['!cols'] = [
+        { wch: 6 }, { wch: 14 }, { wch: 30 }, { wch: 14 }, { wch: 13 }, { wch: 13 },
+        { wch: 13 }, { wch: 16 }, { wch: 15 }, { wch: 19 }, { wch: 18 }, { wch: 23 }, { wch: 24 }
+      ];
       const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, 'Hasil_Ujian');
-      XLSX.writeFile(wb, 'Laporan_Hasil_Ujian_' + STATE.currentReportData.exam.ExamTitle.replace(/\s+/g, '_') + '.xlsx');
+      XLSX.utils.book_append_sheet(wb, ws, 'Nilai_Tertinggi');
+      const examTitle = String(STATE.currentReportData.exam.ExamTitle || 'Ujian').replace(/[^a-z0-9_-]+/gi, '_');
+      const classFilter = document.getElementById('reportClassFilter')?.value || 'Semua_Kelas';
+      const safeClass = classFilter.replace(/[^a-z0-9_-]+/gi, '_');
+      XLSX.writeFile(wb, `Nilai_Tertinggi_${examTitle}_${safeClass}.xlsx`);
+      showToast(`Berhasil menyiapkan ${reportRows.length} nilai siswa (nilai tertinggi, urutan A–Z).`, 'success');
     }
 
     function exportItemAnalysisToExcel() {
@@ -4564,30 +4675,8 @@
           `;
         }).join('');
       }
-
-      // Render Tabel Riwayat Siswa
-      const hBody = document.getElementById('studentHistoryTableBody');
-      const history = res.history || [];
-      if (history.length === 0) {
-        hBody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding:20px;">Belum ada riwayat ujian yang diselesaikan.</td></tr>';
-      } else {
-        hBody.innerHTML = history.map(h => `
-          <tr>
-            <td><strong>${escapeHtml(h.ExamTitle)}</strong></td>
-            <td>${escapeHtml(h.SubjectName)}</td>
-            <td>${escapeHtml(h.SubmitTime)}</td>
-            <td>${h.ShowScore ? `${h.CorrectCount} Benar / ${h.WrongCount} Salah` : 'Disembunyikan'}</td>
-            <td><span class="badge badge-blue" style="font-size:13px;">${escapeHtml(String(h.FinalGrade))}</span></td>
-            <td><span class="badge ${h.IsPassed === 'TUNTAS' ? 'badge-green' : 'badge-gray'}">${escapeHtml(String(h.IsPassed))}</span></td>
-            <td>
-              ${(h.ShowScore && h.ShowDiscussion)
-                ? `<button class="btn btn-outline btn-sm" onclick="openParticipantDetailModal('${h.ParticipantID}')"><i class="fa-solid fa-book-open"></i> Lihat Pembahasan</button>`
-                : '<span style="font-size:12px; color:var(--text-muted);">Tidak Tersedia</span>'}
-            </td>
-          </tr>
-        `).join('');
-      }
     }
+
 
     function promptStartExam(examId, hasToken, isResume) {
       if (isResume) {
@@ -5371,6 +5460,94 @@
         </div>
       `;
       document.getElementById('printPreviewWrapper').classList.remove('hidden');
+    }
+
+    async function generatePrintGradePreview() {
+      const subjectId = document.getElementById('printGradeSubjectSelect').value;
+      const classId = document.getElementById('printGradeClassSelect').value;
+      if (!subjectId) {
+        showToast('Pilih mata pelajaran terlebih dahulu.', 'warning');
+        return;
+      }
+      if (!classId) {
+        showToast('Pilih kelas terlebih dahulu.', 'warning');
+        return;
+      }
+
+      const subject = STATE.master.subjects.find(x => String(x.SubjectID) === String(subjectId));
+      const classItem = STATE.master.classes.find(x => String(x.ClassID) === String(classId));
+      const res = await callBackend('getPrintGradeReport', [STATE.token, subjectId, classId], 'Mengambil nilai terbaik siswa...');
+      if (!res || !res.success) {
+        showToast((res && res.message) ? res.message : 'Gagal mengambil data nilai.', 'error');
+        return;
+      }
+
+      const rows = (res.rows || []).slice().sort((a, b) =>
+        String(a.StudentName || '').localeCompare(String(b.StudentName || ''), 'id', { sensitivity: 'base' })
+      );
+      if (!rows.length) {
+        showToast('Tidak ditemukan data siswa pada kelas yang dipilih.', 'warning');
+        return;
+      }
+
+      const school = STATE.settings || {};
+      const rowsHtml = rows.map((r, idx) => {
+        const grade = r.FinalGrade === null || r.FinalGrade === undefined || r.FinalGrade === ''
+          ? '-'
+          : Number(r.FinalGrade).toFixed(2);
+        const note = r.Keterangan || 'BELUM MENGERJAKAN';
+        return `
+          <tr>
+            <td style="border:1px solid #000; padding:7px; text-align:center; width:38px;">${idx + 1}</td>
+            <td style="border:1px solid #000; padding:7px; width:95px;">${escapeHtml(r.NIS || '-')}</td>
+            <td style="border:1px solid #000; padding:7px; width:115px;">${escapeHtml(r.NISN || '-')}</td>
+            <td style="border:1px solid #000; padding:7px;">${escapeHtml(r.StudentName || '-')}</td>
+            <td style="border:1px solid #000; padding:7px; text-align:center; width:70px; font-weight:700;">${grade}</td>
+            <td style="border:1px solid #000; padding:7px; text-align:center; width:130px;">${escapeHtml(note)}</td>
+          </tr>
+        `;
+      }).join('');
+
+      document.getElementById('printArea').innerHTML = `
+        <div style="display:flex; align-items:center; justify-content:center; gap:14px; border-bottom:3px double #000; padding-bottom:10px; margin-bottom:14px;">
+          <img src="${escapeHtml(school.SCHOOL_LOGO || '')}" alt="Logo" style="width:58px; height:58px; object-fit:contain;">
+          <div style="text-align:center;">
+            <h2 style="font-size:16px; margin:0; font-weight:800; text-transform:uppercase;">${escapeHtml(school.SCHOOL_NAME || '')}</h2>
+            <p style="font-size:11px; margin:2px 0;">${escapeHtml(school.SCHOOL_ADDRESS || '')}</p>
+            <h3 style="font-size:14px; margin:7px 0 0; font-weight:800;">DAFTAR NILAI SISWA</h3>
+          </div>
+        </div>
+        <table style="width:100%; font-size:12px; margin-bottom:12px;">
+          <tr><td style="padding:3px 0;"><strong>Mata Pelajaran:</strong> ${escapeHtml(subject ? subject.SubjectName : '')}</td></tr>
+          <tr><td style="padding:3px 0;"><strong>Kelas:</strong> ${escapeHtml(classItem ? classItem.ClassName : '')}</td></tr>
+          <tr><td style="padding:3px 0;"><strong>Tahun Pelajaran:</strong> ${escapeHtml(school.ACADEMIC_YEAR || '-')} | <strong>Semester:</strong> ${escapeHtml(school.SEMESTER || '-')}</td></tr>
+        </table>
+        <table style="width:100%; border-collapse:collapse; font-size:11.5px;">
+          <thead>
+            <tr style="background:#f1f5f9;">
+              <th style="border:1px solid #000; padding:8px; text-align:center; width:38px;">No</th>
+              <th style="border:1px solid #000; padding:8px; text-align:left;">NIS</th>
+              <th style="border:1px solid #000; padding:8px; text-align:left;">NISN</th>
+              <th style="border:1px solid #000; padding:8px; text-align:left;">Nama Siswa</th>
+              <th style="border:1px solid #000; padding:8px; text-align:center;">Nilai</th>
+              <th style="border:1px solid #000; padding:8px; text-align:center;">Keterangan</th>
+            </tr>
+          </thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
+        <p style="font-size:10px; margin-top:8px;">Keterangan nilai menggunakan nilai tertinggi siswa dari seluruh hasil ujian/remedial pada mata pelajaran yang dipilih. Siswa yang belum mengikuti ujian ditandai BELUM MENGERJAKAN.</p>
+        <div style="display:flex; justify-content:flex-end; margin-top:32px; font-size:11.5px; page-break-inside:avoid;">
+          <div style="text-align:center; width:240px;">
+            <div>${escapeHtml(school.SCHOOL_ADDRESS || '')}, ${new Date().toLocaleDateString('id-ID', {day:'numeric', month:'long', year:'numeric'})}</div>
+            <div>Guru Mata Pelajaran,</div>
+            <div style="height:55px;"></div>
+            <div><strong>${escapeHtml(STATE.session ? STATE.session.FullName : '-')}</strong></div>
+            <div>NIP. ${escapeHtml(STATE.session ? (STATE.session.NIP || '-') : '-')}</div>
+          </div>
+        </div>
+      `;
+      document.getElementById('printPreviewWrapper').classList.remove('hidden');
+      document.getElementById('printPreviewWrapper').scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
 
     /* --- PREVIEW SOAL REALTIME DI MODAL EDITOR --- */
