@@ -1529,24 +1529,6 @@
             </div>
           </div>
 
-          <div class="card" id="studentHistoryVisibilitySettingsCard">
-            <div class="card-header">
-              <div>
-                <div class="card-title"><i class="fa-solid fa-clock-rotate-left" style="color:var(--primary);"></i> Pengaturan Riwayat Ujian Siswa</div>
-                <p style="font-size:12.5px;color:var(--text-muted);margin-top:5px;">Administrator dapat menentukan apakah tabel riwayat ujian ditampilkan pada dashboard siswa.</p>
-              </div>
-            </div>
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;">
-              <label for="studentHistoryVisibilityToggle" style="display:flex;align-items:center;gap:10px;font-weight:700;cursor:pointer;">
-                <input type="checkbox" id="studentHistoryVisibilityToggle" checked onchange="updateStudentHistoryVisibilityStatus()" style="width:18px;height:18px;accent-color:var(--success);">
-                <span>Tampilkan riwayat ujian pada dashboard siswa</span>
-              </label>
-              <button class="btn btn-primary" type="button" onclick="saveStudentHistoryVisibility()">
-                <i class="fa-solid fa-floppy-disk"></i> Simpan Pengaturan Riwayat
-              </button>
-            </div>
-            <div id="studentHistoryVisibilityStatus" style="margin-top:10px;font-size:12px;color:var(--text-muted);">Status: ditampilkan pada dashboard siswa.</div>
-          </div>
 
           <div class="card">
             <form id="schoolSettingsForm" onsubmit="handleSaveSchoolSettings(event)">
@@ -2021,6 +2003,27 @@
             <button class="btn btn-primary" onclick="openExamModal()">
               <i class="fa-solid fa-plus"></i> Buat Ujian Baru
             </button>
+          </div>
+
+
+          <!-- Pengaturan visibilitas riwayat ujian pada dashboard siswa -->
+          <div class="card" id="studentHistoryVisibilitySettingsCard">
+            <div class="card-header">
+              <div>
+                <div class="card-title"><i class="fa-solid fa-clock-rotate-left" style="color:var(--primary);"></i> Pengaturan Riwayat Ujian Siswa</div>
+                <p style="font-size:12.5px;color:var(--text-muted);margin-top:5px;">Administrator dapat menentukan apakah tabel riwayat ujian ditampilkan pada dashboard siswa.</p>
+              </div>
+            </div>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;">
+              <label for="studentHistoryVisibilityToggle" style="display:flex;align-items:center;gap:10px;font-weight:700;cursor:pointer;">
+                <input type="checkbox" id="studentHistoryVisibilityToggle" checked onchange="updateStudentHistoryVisibilityStatus()" style="width:18px;height:18px;accent-color:var(--success);">
+                <span>Tampilkan riwayat ujian pada dashboard siswa</span>
+              </label>
+              <button class="btn btn-primary" type="button" onclick="saveStudentHistoryVisibility()">
+                <i class="fa-solid fa-floppy-disk"></i> Simpan Pengaturan Riwayat
+              </button>
+            </div>
+            <div id="studentHistoryVisibilityStatus" style="margin-top:10px;font-size:12px;color:var(--text-muted);">Status: ditampilkan pada dashboard siswa.</div>
           </div>
 
           <div class="card">
