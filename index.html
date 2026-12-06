@@ -1271,7 +1271,7 @@
       height: 100%;
       transform-origin: left center;
       background: linear-gradient(90deg, #2563eb, #06b6d4, #10b981);
-      animation: studentResultCountdown 7s linear forwards;
+      animation: studentResultCountdown 3s linear forwards;
     }
     html[data-theme="dark"] .student-result-overlay { background: rgba(1, 6, 15, .78); }
     html[data-theme="dark"] .student-result-card {
@@ -1333,13 +1333,13 @@
        ===================================================================== -->
   <div id="loginView" class="login-wrapper">
     <div class="login-card">
-      <img id="loginSchoolLogo" src="https://cdn-icons-png.flaticon.com/512/3135/3135755.png" alt="Logo Sekolah" class="login-logo">
-      <div id="loginSchoolName" class="login-title">CBT PRO NUSANTARA</div>
+      <img id="loginSchoolLogo" src="https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEgjW4f8HOWIXBI-ls_kXPWcuByaerqG7SxJA9ST_zxi0PP8IOijR6SOpK3B1_0f0_Vwjv4Udmq7etkKPCdYWhC8MqcJNbkJgRpdu_2fcjHp4iS-CNrQUpfvncVzw3_WJMNoxQMyOfm6-LUTp4IdXl3UR_BvUz29seXfbOCFZzbFtr9jIZRkTFL1ajKExl5E/s1139/Logo%20tanpa%20bingkai.png" alt="Logo Sekolah" class="login-logo">
+      <div id="loginSchoolName" class="login-title">SMAN 1 PLAYEN</div>
       <div id="loginSubtitle" class="login-subtitle">Sistem Ujian Berbasis Komputer Terintegrasi</div>
 
       <form id="loginForm" onsubmit="handleLoginSubmit(event)">
         <div class="form-group">
-          <label><i class="fa-solid fa-user"></i> Username atau NIS Siswa</label>
+          <label><i class="fa-solid fa-user"></i> Username atau NISN Siswa</label>
           <input type="text" id="loginUsername" class="form-control" placeholder="Masukkan Username atau NIS" required autocomplete="username">
         </div>
         <div class="form-group">
@@ -1352,7 +1352,7 @@
       </form>
 
       <div style="margin-top:22px; padding-top:16px; border-top:1px solid var(--border); font-size:12px; color:var(--text-muted);">
-        Gunakan akun Guru untuk mengelola ujian atau NIS/Username Siswa untuk mengikuti ujian.
+        Gunakan akun Guru untuk mengelola ujian atau NISN/Username Siswa untuk mengikuti ujian.
       </div>
     </div>
   </div>
@@ -1527,6 +1527,25 @@
               <h1>Pengaturan Identitas Sekolah</h1>
               <p>Identitas ini ditampilkan pada halaman login, dashboard, kartu ujian, dan kop laporan cetak.</p>
             </div>
+          </div>
+
+          <div class="card" id="studentHistoryVisibilitySettingsCard">
+            <div class="card-header">
+              <div>
+                <div class="card-title"><i class="fa-solid fa-clock-rotate-left" style="color:var(--primary);"></i> Pengaturan Riwayat Ujian Siswa</div>
+                <p style="font-size:12.5px;color:var(--text-muted);margin-top:5px;">Administrator dapat menentukan apakah tabel riwayat ujian ditampilkan pada dashboard siswa.</p>
+              </div>
+            </div>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;">
+              <label for="studentHistoryVisibilityToggle" style="display:flex;align-items:center;gap:10px;font-weight:700;cursor:pointer;">
+                <input type="checkbox" id="studentHistoryVisibilityToggle" checked onchange="updateStudentHistoryVisibilityStatus()" style="width:18px;height:18px;accent-color:var(--success);">
+                <span>Tampilkan riwayat ujian pada dashboard siswa</span>
+              </label>
+              <button class="btn btn-primary" type="button" onclick="saveStudentHistoryVisibility()">
+                <i class="fa-solid fa-floppy-disk"></i> Simpan Pengaturan Riwayat
+              </button>
+            </div>
+            <div id="studentHistoryVisibilityStatus" style="margin-top:10px;font-size:12px;color:var(--text-muted);">Status: ditampilkan pada dashboard siswa.</div>
           </div>
 
           <div class="card">
@@ -2479,7 +2498,7 @@
         <div id="studentAvailableExamsContainer" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(310px, 1fr)); gap:16px;"></div>
       </div>
 
-      <div class="card">
+      <div class="card" id="studentExamHistoryCard">
         <div class="card-header">
           <div class="card-title"><i class="fa-solid fa-clock-rotate-left" style="color:var(--secondary);"></i> Riwayat Ujian yang Telah Dikerjakan</div>
         </div>
@@ -3185,7 +3204,26 @@
           }
         }
 
-        const res = await callSupabaseRpc(funcName, args);
+        let res;
+        if (funcName === 'setStudentHistoryVisibility') {
+          const cfg = getSupabaseConfig();
+          const resp = await fetch(`${cfg.url}/rest/v1/rpc/cbt_set_student_history_visibility`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'apikey': cfg.key,
+              'Authorization': `Bearer ${cfg.key}`
+            },
+            body: JSON.stringify({ p_token: args[0] || '', p_enabled: !!args[1] })
+          });
+          if (!resp.ok) {
+            const errTxt = await resp.text();
+            throw new Error(`HTTP ${resp.status}: ${errTxt.substring(0, 250)}`);
+          }
+          res = await resp.json();
+        } else {
+          res = await callSupabaseRpc(funcName, args);
+        }
         if (loadingMsg) hideLoading();
         return res;
       } catch (err) {
@@ -3235,10 +3273,15 @@
       } catch (e) {}
     });
 
+    function isEnabledSetting(value, defaultValue = true) {
+      if (value === undefined || value === null || String(value).trim() === '') return defaultValue;
+      return ['true', '1', 'yes', 'on', 'aktif'].includes(String(value).trim().toLowerCase());
+    }
+
     function applySchoolBranding() {
       const s = STATE.settings || {};
-      const name = s.SCHOOL_NAME || 'SMP NEGERI UNGGULAN NUSANTARA';
-      const logo = s.SCHOOL_LOGO || 'https://cdn-icons-png.flaticon.com/512/3135/3135755.png';
+      const name = s.SCHOOL_NAME || 'SMAN 1 PLAYEN';
+      const logo = s.SCHOOL_LOGO || 'https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEgjW4f8HOWIXBI-ls_kXPWcuByaerqG7SxJA9ST_zxi0PP8IOijR6SOpK3B1_0f0_Vwjv4Udmq7etkKPCdYWhC8MqcJNbkJgRpdu_2fcjHp4iS-CNrQUpfvncVzw3_WJMNoxQMyOfm6-LUTp4IdXl3UR_BvUz29seXfbOCFZzbFtr9jIZRkTFL1ajKExl5E/s1139/Logo%20tanpa%20bingkai.png';
       const tp = 'TP ' + (s.ACADEMIC_YEAR || '2026/2027') + ' - ' + (s.SEMESTER || 'Ganjil');
 
       document.getElementById('loginSchoolLogo').src = logo;
@@ -3272,6 +3315,10 @@
       if (lhUrlEl) lhUrlEl.value = s.SCHOOL_LETTERHEAD_IMAGE || '';
       const cardUrlEl = document.getElementById('printCardExamUrl');
       if (cardUrlEl && !cardUrlEl.value) cardUrlEl.value = s.EXAM_PORTAL_URL || '';
+
+      const historyToggle = document.getElementById('studentHistoryVisibilityToggle');
+      if (historyToggle) historyToggle.checked = isEnabledSetting(s.SHOW_STUDENT_EXAM_HISTORY, true);
+      updateStudentHistoryVisibilityStatus();
     }
 
     /* ================= LOGIN & LOGOUT ================= */
@@ -3697,6 +3744,45 @@
       resetAcademicRosterUpload();
       await refreshTeacherData();
       renderAcademicYearRolloverPanel();
+    }
+
+    /* ================= PENGATURAN VISIBILITAS RIWAYAT SISWA ================= */
+    function updateStudentHistoryVisibilityStatus() {
+      const toggle = document.getElementById('studentHistoryVisibilityToggle');
+      const status = document.getElementById('studentHistoryVisibilityStatus');
+      if (!toggle || !status) return;
+      status.textContent = toggle.checked
+        ? 'Status: riwayat ujian ditampilkan pada dashboard siswa.'
+        : 'Status: riwayat ujian disembunyikan dari dashboard siswa. Data tetap tersimpan untuk laporan Administrator.';
+      status.style.color = toggle.checked ? 'var(--success)' : 'var(--text-muted)';
+    }
+
+    async function saveStudentHistoryVisibility() {
+      const toggle = document.getElementById('studentHistoryVisibilityToggle');
+      if (!toggle) return;
+      const previousValue = isEnabledSetting(STATE.settings.SHOW_STUDENT_EXAM_HISTORY, true);
+      const requestedValue = !!toggle.checked;
+      toggle.disabled = true;
+      try {
+        const res = await callBackend('setStudentHistoryVisibility', [STATE.token, requestedValue], 'Menyimpan pengaturan riwayat ujian siswa...');
+        if (!res || !res.success) {
+          toggle.checked = previousValue;
+          updateStudentHistoryVisibilityStatus();
+          showToast((res && res.message) || 'Pengaturan riwayat siswa gagal disimpan.', 'error');
+          return;
+        }
+        STATE.settings = { ...(STATE.settings || {}), SHOW_STUDENT_EXAM_HISTORY: requestedValue ? 'TRUE' : 'FALSE' };
+        toggle.checked = requestedValue;
+        updateStudentHistoryVisibilityStatus();
+        showToast(requestedValue
+          ? 'Riwayat ujian sekarang ditampilkan pada dashboard siswa.'
+          : 'Riwayat ujian sekarang disembunyikan dari dashboard siswa. Data nilai tetap aman.', 'success');
+      } catch (err) {
+        toggle.checked = previousValue;
+        updateStudentHistoryVisibilityStatus();
+      } finally {
+        toggle.disabled = false;
+      }
     }
 
     /* ================= PENGATURAN IDENTITAS SEKOLAH ================= */
@@ -5828,10 +5914,18 @@
         }).join('');
       }
 
-      // Render Tabel Riwayat Siswa
+      // Tampilkan/sembunyikan riwayat sesuai kebijakan Administrator.
+      // Default TRUE mempertahankan perilaku lama sebelum pengaturan disimpan.
+      const historyCard = document.getElementById('studentExamHistoryCard');
+      const showStudentHistory = isEnabledSetting((res.settings || {}).SHOW_STUDENT_EXAM_HISTORY, true);
+      if (historyCard) historyCard.classList.toggle('hidden', !showStudentHistory);
+
+      // Render tabel riwayat hanya ketika fitur diaktifkan Administrator.
       const hBody = document.getElementById('studentHistoryTableBody');
-      const history = res.history || [];
-      if (history.length === 0) {
+      const history = showStudentHistory ? (res.history || []) : [];
+      if (!showStudentHistory) {
+        hBody.innerHTML = '';
+      } else if (history.length === 0) {
         hBody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding:20px;">Belum ada riwayat ujian yang diselesaikan.</td></tr>';
       } else {
         hBody.innerHTML = history.map(h => `
