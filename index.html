@@ -1132,6 +1132,179 @@
       color: #34d399 !important;
     }
 
+
+    /* Notifikasi hasil ujian siswa: floating besar di tengah layar, mengikuti tema. */
+    .student-result-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 100600;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(7, 13, 24, .58);
+      backdrop-filter: blur(7px);
+      -webkit-backdrop-filter: blur(7px);
+      animation: studentResultFadeIn .22s ease-out both;
+    }
+    .student-result-card {
+      position: relative;
+      width: min(560px, 94vw);
+      overflow: hidden;
+      border-radius: 24px;
+      padding: 34px 32px 26px;
+      text-align: center;
+      color: #10213b;
+      background: linear-gradient(145deg, #ffffff 0%, #eff6ff 100%);
+      border: 1px solid rgba(148, 163, 184, .45);
+      box-shadow: 0 28px 90px rgba(0, 0, 0, .32);
+      animation: studentResultPop .32s cubic-bezier(.2,.8,.2,1) both;
+    }
+    .student-result-card::before {
+      content: "";
+      position: absolute;
+      inset: 0 0 auto;
+      height: 8px;
+      background: linear-gradient(90deg, #2563eb, #06b6d4, #10b981);
+    }
+    .student-result-close {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      width: 36px;
+      height: 36px;
+      display: grid;
+      place-items: center;
+      border: 1px solid rgba(100, 116, 139, .22);
+      border-radius: 11px;
+      background: rgba(148, 163, 184, .13);
+      color: #334155;
+      cursor: pointer;
+      font-size: 17px;
+    }
+    .student-result-icon {
+      width: 76px;
+      height: 76px;
+      display: grid;
+      place-items: center;
+      margin: 4px auto 15px;
+      border-radius: 50%;
+      background: #dcfce7;
+      color: #059669;
+      font-size: 34px;
+      box-shadow: 0 8px 25px rgba(16, 185, 129, .16);
+    }
+    .student-result-icon.fail { background: #fff1f2; color: #e11d48; box-shadow: 0 8px 25px rgba(225, 29, 72, .12); }
+    .student-result-kicker {
+      margin: 0 0 8px;
+      color: #64748b;
+      font-size: 12px;
+      font-weight: 850;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+    }
+    .student-result-title {
+      margin: 0;
+      color: #10213b;
+      font-size: clamp(25px, 4.5vw, 34px);
+      font-weight: 900;
+      line-height: 1.18;
+    }
+    .student-result-subtitle {
+      margin: 9px 0 0;
+      color: #52627a;
+      font-size: 14px;
+      line-height: 1.55;
+    }
+    .student-result-score {
+      margin: 17px auto 12px;
+      color: #1d4ed8;
+      font-size: clamp(68px, 13vw, 92px);
+      font-weight: 950;
+      letter-spacing: -4px;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+    }
+    .student-result-status {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 18px;
+      border-radius: 999px;
+      background: #dcfce7;
+      color: #047857;
+      font-size: 14px;
+      font-weight: 850;
+    }
+    .student-result-status.fail { background: #ffe4e6; color: #be123c; }
+    .student-result-message {
+      margin: 17px auto 0;
+      max-width: 430px;
+      color: #52627a;
+      font-size: 14px;
+      line-height: 1.6;
+    }
+    .student-result-dismiss {
+      margin-top: 20px;
+      min-width: 136px;
+      padding: 10px 22px;
+      border: 0;
+      border-radius: 11px;
+      background: linear-gradient(110deg, #1d4ed8, #0284c7);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 7px 18px rgba(29, 78, 216, .2);
+    }
+    .student-result-countdown {
+      height: 5px;
+      margin-top: 22px;
+      overflow: hidden;
+      border-radius: 999px;
+      background: rgba(100, 116, 139, .18);
+    }
+    .student-result-countdown > span {
+      display: block;
+      width: 100%;
+      height: 100%;
+      transform-origin: left center;
+      background: linear-gradient(90deg, #2563eb, #06b6d4, #10b981);
+      animation: studentResultCountdown 3s linear forwards;
+    }
+    html[data-theme="dark"] .student-result-overlay { background: rgba(1, 6, 15, .78); }
+    html[data-theme="dark"] .student-result-card {
+      color: #edf4ff;
+      background: linear-gradient(145deg, #142238 0%, #091525 100%);
+      border-color: #344761;
+      box-shadow: 0 30px 100px rgba(0, 0, 0, .62);
+    }
+    html[data-theme="dark"] .student-result-close { background: #22334b; color: #e5eefb; border-color: #3a506d; }
+    html[data-theme="dark"] .student-result-icon { background: rgba(16, 185, 129, .16); color: #34d399; }
+    html[data-theme="dark"] .student-result-icon.fail { background: rgba(244, 63, 94, .17); color: #fda4af; }
+    html[data-theme="dark"] .student-result-kicker,
+    html[data-theme="dark"] .student-result-subtitle,
+    html[data-theme="dark"] .student-result-message { color: #a9bad0; }
+    html[data-theme="dark"] .student-result-title { color: #f0f6ff; }
+    html[data-theme="dark"] .student-result-score { color: #34d399; }
+    html[data-theme="dark"] .student-result-status { background: rgba(16, 185, 129, .17); color: #6ee7b7; }
+    html[data-theme="dark"] .student-result-status.fail { background: rgba(244, 63, 94, .17); color: #fda4af; }
+    html[data-theme="dark"] .student-result-dismiss {
+      background: linear-gradient(110deg, #0e9f78, #10b981);
+      color: #04130f;
+      box-shadow: 0 7px 20px rgba(16, 185, 129, .18);
+    }
+    @keyframes studentResultFadeIn { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes studentResultPop { from { opacity: 0; transform: translateY(18px) scale(.94); } to { opacity: 1; transform: translateY(0) scale(1); } }
+    @keyframes studentResultCountdown { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+    @media (max-width: 520px) {
+      .student-result-overlay { padding: 14px; }
+      .student-result-card { padding: 31px 19px 21px; border-radius: 19px; }
+      .student-result-title { padding: 0 12px; }
+      .student-result-score { letter-spacing: -2px; }
+    }
+
   </style>
 </head>
 <body>
@@ -1160,14 +1333,14 @@
        ===================================================================== -->
   <div id="loginView" class="login-wrapper">
     <div class="login-card">
-      <img id="loginSchoolLogo" src="https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEgjW4f8HOWIXBI-ls_kXPWcuByaerqG7SxJA9ST_zxi0PP8IOijR6SOpK3B1_0f0_Vwjv4Udmq7etkKPCdYWhC8MqcJNbkJgRpdu_2fcjHp4iS-CNrQUpfvncVzw3_WJMNoxQMyOfm6-LUTp4IdXl3UR_BvUz29seXfbOCFZzbFtr9jIZRkTFL1ajKExl5E/s1139/Logo%20tanpa%20bingkai.png" alt="Logo Sekolah" class="login-logo">
-      <div id="loginSchoolName" class="login-title">SMAN 1 PLAYEN</div>
+      <img id="loginSchoolLogo" src="https://cdn-icons-png.flaticon.com/512/3135/3135755.png" alt="Logo Sekolah" class="login-logo">
+      <div id="loginSchoolName" class="login-title">CBT PRO NUSANTARA</div>
       <div id="loginSubtitle" class="login-subtitle">Sistem Ujian Berbasis Komputer Terintegrasi</div>
 
       <form id="loginForm" onsubmit="handleLoginSubmit(event)">
         <div class="form-group">
           <label><i class="fa-solid fa-user"></i> Username atau NIS Siswa</label>
-          <input type="text" id="loginUsername" class="form-control" placeholder="Masukkan Username atau NISN" required autocomplete="username">
+          <input type="text" id="loginUsername" class="form-control" placeholder="Masukkan Username atau NIS" required autocomplete="username">
         </div>
         <div class="form-group">
           <label><i class="fa-solid fa-lock"></i> Password</label>
@@ -1179,7 +1352,7 @@
       </form>
 
       <div style="margin-top:22px; padding-top:16px; border-top:1px solid var(--border); font-size:12px; color:var(--text-muted);">
-        Gunakan akun Guru untuk mengelola ujian atau NISN/Username Siswa untuk mengikuti ujian.
+        Gunakan akun Guru untuk mengelola ujian atau NIS/Username Siswa untuk mengikuti ujian.
       </div>
     </div>
   </div>
@@ -2514,6 +2687,78 @@
       }, 4200);
     }
 
+
+
+    /* Floating hasil ujian siswa di tengah layar; otomatis tertutup setelah 3 detik. */
+    let _studentResultModalTimer = null;
+
+    function closeStudentResultModal() {
+      if (_studentResultModalTimer) {
+        clearTimeout(_studentResultModalTimer);
+        _studentResultModalTimer = null;
+      }
+      const overlay = document.getElementById('studentExamResultOverlay');
+      if (!overlay) return;
+      overlay.style.opacity = '0';
+      overlay.style.transition = 'opacity .18s ease';
+      setTimeout(() => overlay.remove(), 190);
+    }
+
+    function showStudentExamResultModal(result, showScore = true) {
+      closeStudentResultModal();
+      const rawGrade = result && result.FinalGrade;
+      const numericGrade = Number(rawGrade);
+      const hasGrade = showScore && rawGrade !== null && rawGrade !== undefined && rawGrade !== '' && Number.isFinite(numericGrade);
+      const passedText = String((result && result.IsPassed) || '').toUpperCase();
+      const isPassed = passedText === 'TUNTAS';
+      const isFail = hasGrade && !isPassed;
+      const gradeText = hasGrade
+        ? numericGrade.toLocaleString('id-ID', { minimumFractionDigits: 0, maximumFractionDigits: 2 })
+        : '';
+      const title = hasGrade
+        ? (isPassed ? 'Hebat! Ujian Selesai' : 'Tetap Semangat!')
+        : 'Ujian Berhasil Dikumpulkan';
+      const subtitle = hasGrade
+        ? 'Terima kasih sudah berusaha memberikan yang terbaik.'
+        : 'Jawaban Anda sudah berhasil dikumpulkan. Nilai belum ditampilkan oleh Guru.';
+      const message = hasGrade
+        ? (isPassed
+            ? 'Selamat atas pencapaianmu. Terus pertahankan semangat belajar dan prestasimu!'
+            : 'Jangan menyerah. Jadikan hasil ini sebagai penyemangat untuk belajar dan mencoba lebih baik lagi.')
+        : 'Terima kasih telah mengikuti ujian. Silakan periksa kembali informasi dari Guru.';
+      const statusText = hasGrade ? (isPassed ? 'TUNTAS' : 'BELUM TUNTAS') : 'SELESAI';
+      const iconClass = hasGrade ? (isPassed ? 'fa-trophy' : 'fa-heart') : 'fa-circle-check';
+
+      const overlay = document.createElement('div');
+      overlay.id = 'studentExamResultOverlay';
+      overlay.className = 'student-result-overlay';
+      overlay.setAttribute('role', 'dialog');
+      overlay.setAttribute('aria-modal', 'true');
+      overlay.setAttribute('aria-labelledby', 'studentExamResultTitle');
+      overlay.setAttribute('aria-live', 'assertive');
+      overlay.onclick = (event) => {
+        if (event.target === overlay) closeStudentResultModal();
+      };
+      overlay.innerHTML = `
+        <div class="student-result-card">
+          <button type="button" class="student-result-close" aria-label="Tutup notifikasi" onclick="closeStudentResultModal()"><i class="fa-solid fa-xmark"></i></button>
+          <div class="student-result-icon ${isFail ? 'fail' : ''}"><i class="fa-solid ${iconClass}"></i></div>
+          <p class="student-result-kicker">HASIL PENGERJAAN UJIAN</p>
+          <h2 id="studentExamResultTitle" class="student-result-title">${escapeHtml(title)}</h2>
+          <p class="student-result-subtitle">${escapeHtml(subtitle)}</p>
+          ${hasGrade ? `<div class="student-result-score">${escapeHtml(gradeText)}</div>` : ''}
+          <div class="student-result-status ${isFail ? 'fail' : ''}"><i class="fa-solid ${isPassed ? 'fa-circle-check' : (isFail ? 'fa-circle-exclamation' : 'fa-check')}"></i> ${escapeHtml(statusText)}</div>
+          <p class="student-result-message">${escapeHtml(message)}</p>
+          <button type="button" class="student-result-dismiss" onclick="closeStudentResultModal()">Mengerti</button>
+          <div class="student-result-countdown" aria-label="Notifikasi tertutup otomatis dalam 3 detik"><span></span></div>
+        </div>
+      `;
+      document.body.appendChild(overlay);
+      _studentResultModalTimer = setTimeout(closeStudentResultModal, 3000);
+      const closeButton = overlay.querySelector('.student-result-close');
+      if (closeButton) closeButton.focus({ preventScroll: true });
+    }
+
     function escapeHtml(str) {
       if (str === null || str === undefined) return '';
       return String(str)
@@ -2992,8 +3237,8 @@
 
     function applySchoolBranding() {
       const s = STATE.settings || {};
-      const name = s.SCHOOL_NAME || 'SMAN 1 PLAYEN';
-      const logo = s.SCHOOL_LOGO || 'https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEgjW4f8HOWIXBI-ls_kXPWcuByaerqG7SxJA9ST_zxi0PP8IOijR6SOpK3B1_0f0_Vwjv4Udmq7etkKPCdYWhC8MqcJNbkJgRpdu_2fcjHp4iS-CNrQUpfvncVzw3_WJMNoxQMyOfm6-LUTp4IdXl3UR_BvUz29seXfbOCFZzbFtr9jIZRkTFL1ajKExl5E/s1139/Logo%20tanpa%20bingkai.png';
+      const name = s.SCHOOL_NAME || 'SMP NEGERI UNGGULAN NUSANTARA';
+      const logo = s.SCHOOL_LOGO || 'https://cdn-icons-png.flaticon.com/512/3135/3135755.png';
       const tp = 'TP ' + (s.ACADEMIC_YEAR || '2026/2027') + ' - ' + (s.SEMESTER || 'Ganjil');
 
       document.getElementById('loginSchoolLogo').src = logo;
@@ -6088,11 +6333,9 @@
           document.getElementById('examRunnerView').classList.add('hidden');
           document.getElementById('studentDashboardView').classList.remove('hidden');
 
-          if (res.showScore && res.result) {
-            showToast(`Ujian selesai! Nilai Akhir Anda: ${res.result.FinalGrade} (${res.result.IsPassed})`, 'success');
-          } else {
-            showToast('Ujian berhasil dikumpulkan! Terima kasih telah mengikuti ujian.', 'success');
-          }
+          // Tampilkan hasil sebagai floating besar di tengah dashboard siswa.
+          // Nilai tetap disembunyikan apabila Guru menonaktifkan publikasi nilai.
+          showStudentExamResultModal(res.result || {}, !!(res.showScore && res.result));
           loadStudentDashboard();
         } else {
           showToast((res && res.message) ? res.message : 'Gagal mengumpulkan ujian. Silakan coba lagi.', 'error');
