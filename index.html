@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Inter:wght@400;500;600;700;800&family=Noto+Naskh+Arabic:wght@400;600;700&family=Noto+Sans+Balinese:wght@400;700&family=Noto+Sans+Batak&family=Noto+Sans+Buginese&family=Noto+Sans+Javanese:wght@400;700&family=Noto+Sans+Rejang&family=Noto+Sans+Sundanese:wght@400;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-  <!-- SheetJS (xlsx) untuk Impor & Ekspor Excel Murni di Client-Side -->
+  <!-- SheetJS (xlsx) untuk fitur template, impor siswa, dan ekspor Excel -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
   <!-- JSZip untuk Impor/Template Word (.docx) -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
@@ -1649,10 +1649,6 @@
             </div>
             <div class="admin-only-action" style="display:flex; flex-wrap:wrap; gap:8px; justify-content:flex-end;">
               <button class="btn btn-outline" type="button" onclick="downloadMasterExcelTemplate('teacher')" title="Unduh format Excel data guru"><i class="fa-solid fa-file-arrow-down"></i> Template Excel</button>
-              <label class="btn btn-success" style="cursor:pointer; margin:0;">
-                <i class="fa-solid fa-file-import"></i> Impor Excel
-                <input type="file" id="excelMasterTeacherInput" accept=".xlsx,.xls,.csv" style="display:none;" onchange="handleImportMasterExcel('teacher', event)">
-              </label>
               <button class="btn btn-primary" type="button" onclick="exportMasterExcel('teacher')"><i class="fa-solid fa-file-export"></i> Ekspor Excel</button>
               <button class="btn btn-primary" onclick="openTeacherModal()"><i class="fa-solid fa-user-plus"></i> Tambah Guru</button>
             </div>
@@ -1688,10 +1684,6 @@
             </div>
             <div class="admin-only-action" style="display:flex; flex-wrap:wrap; gap:8px; justify-content:flex-end;">
               <button class="btn btn-outline" type="button" onclick="downloadMasterExcelTemplate('subject')" title="Unduh format Excel mata pelajaran"><i class="fa-solid fa-file-arrow-down"></i> Template Excel</button>
-              <label class="btn btn-success" style="cursor:pointer; margin:0;">
-                <i class="fa-solid fa-file-import"></i> Impor Excel
-                <input type="file" id="excelMasterSubjectInput" accept=".xlsx,.xls,.csv" style="display:none;" onchange="handleImportMasterExcel('subject', event)">
-              </label>
               <button class="btn btn-primary" type="button" onclick="exportMasterExcel('subject')"><i class="fa-solid fa-file-export"></i> Ekspor Excel</button>
               <button class="btn btn-primary" onclick="openSubjectModal()"><i class="fa-solid fa-plus"></i> Tambah Mata Pelajaran</button>
             </div>
@@ -1722,10 +1714,6 @@
             </div>
             <div class="admin-only-action" style="display:flex; flex-wrap:wrap; gap:8px; justify-content:flex-end;">
               <button class="btn btn-outline" type="button" onclick="downloadMasterExcelTemplate('class')" title="Unduh format Excel data kelas"><i class="fa-solid fa-file-arrow-down"></i> Template Excel</button>
-              <label class="btn btn-success" style="cursor:pointer; margin:0;">
-                <i class="fa-solid fa-file-import"></i> Impor Excel
-                <input type="file" id="excelMasterClassInput" accept=".xlsx,.xls,.csv" style="display:none;" onchange="handleImportMasterExcel('class', event)">
-              </label>
               <button class="btn btn-primary" type="button" onclick="exportMasterExcel('class')"><i class="fa-solid fa-file-export"></i> Ekspor Excel</button>
               <button class="btn btn-primary" onclick="openClassModal()"><i class="fa-solid fa-plus"></i> Tambah Kelas</button>
             </div>
@@ -8240,31 +8228,11 @@ let _studentResultModalTimer = null;
   
 
 
-    /* ================= IMPOR & EKSPOR EXCEL DATA MASTER =================
-       Menggunakan SheetJS yang sudah dimuat pada halaman ini dan API CRUD
-       saveTeacher, saveSubject, serta saveClass yang sudah tersedia di backend.
-       Impor bersifat tambah/perbarui (upsert berdasarkan identitas data),
-       tidak menghapus data yang tidak tercantum di dalam file.
+    /* ================= TEMPLATE & EKSPOR EXCEL DATA MASTER =================
+       Menggunakan SheetJS yang sudah dimuat pada halaman ini.
+       Fitur impor data master tidak digunakan; data kelas, guru, dan mapel
+       dikelola melalui form yang tersedia. Fungsi ekspor tetap dipertahankan.
     ====================================================================== */
-    function masterExcelNormalizeHeader(value) {
-      return String(value == null ? '' : value).toLowerCase().replace(/[^a-z0-9]/g, '');
-    }
-
-    function masterExcelRowValue(row, aliases) {
-      const indexed = {};
-      Object.keys(row || {}).forEach(key => {
-        indexed[masterExcelNormalizeHeader(key)] = row[key];
-      });
-      for (const alias of aliases) {
-        const key = masterExcelNormalizeHeader(alias);
-        const value = indexed[key];
-        if (value !== undefined && value !== null && String(value).trim() !== '') {
-          return String(value).trim();
-        }
-      }
-      return '';
-    }
-
     function masterExcelDownloadWorkbook(rows, sheetName, fileName, instructionRows) {
       if (typeof XLSX === 'undefined') {
         showToast('Fitur Excel tidak dapat dimuat. Periksa koneksi internet lalu muat ulang halaman.', 'error');
@@ -8374,172 +8342,7 @@ let _studentResultModalTimer = null;
       showToast('File Excel berhasil disiapkan.', 'success');
     }
 
-    function handleImportMasterExcel(type, event) {
-      const input = event && event.target;
-      const file = input && input.files ? input.files[0] : null;
-      if (!file) return;
-      if (typeof XLSX === 'undefined') {
-        showToast('Fitur Excel tidak dapat dimuat. Periksa koneksi internet lalu muat ulang halaman.', 'error');
-        input.value = '';
-        return;
-      }
 
-      const reader = new FileReader();
-      reader.onload = async function(e) {
-        try {
-          const workbook = XLSX.read(new Uint8Array(e.target.result), { type: 'array', cellText: true, cellDates: false });
-          const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
-          if (!firstSheet) throw new Error('Lembar kerja pertama tidak ditemukan.');
-          const rawRows = XLSX.utils.sheet_to_json(firstSheet, { defval: '', raw: false });
-          if (!rawRows.length) throw new Error('File Excel kosong atau hanya berisi judul kolom.');
-
-          const rows = rawRows.filter(row => Object.values(row).some(v => String(v == null ? '' : v).trim() !== ''));
-          if (!rows.length) throw new Error('Tidak ditemukan baris data yang dapat diimpor.');
-          const typeNames = { class: 'kelas', subject: 'mata pelajaran', teacher: 'guru' };
-          const typeName = typeNames[type];
-          if (!typeName) throw new Error('Jenis data impor tidak dikenal.');
-
-          // Validasi dan pemetaan seluruh file dilakukan sebelum data dikirim ke server.
-          const prepared = [];
-          const issues = [];
-          const seen = new Set();
-
-          if (type === 'class') {
-            rows.forEach((row, index) => {
-              const r = {
-                ClassName: masterExcelRowValue(row, ['Nama Kelas', 'Kelas', 'ClassName', 'Class', 'Rombel', 'Nama']),
-                GradeLevel: masterExcelRowValue(row, ['Tingkat Kelas', 'Tingkat', 'GradeLevel', 'Level', 'Kelas Tingkat']),
-                Major: masterExcelRowValue(row, ['Jurusan', 'Major', 'Kompetensi Keahlian'])
-              };
-              const line = index + 2;
-              if (!r.ClassName || !r.GradeLevel) { issues.push(`Baris ${line}: Nama Kelas dan Tingkat Kelas wajib diisi.`); return; }
-              if (!/^(?:[1-9]|1[0-2])$/.test(r.GradeLevel)) { issues.push(`Baris ${line}: Tingkat Kelas harus angka 1–12.`); return; }
-              const key = r.ClassName.toLowerCase();
-              if (seen.has(key)) { issues.push(`Baris ${line}: Nama kelas duplikat dalam file (${r.ClassName}).`); return; }
-              seen.add(key);
-              const existing = (STATE.master.classes || []).find(c => String(c.ClassName || '').trim().toLowerCase() === key);
-              r.ClassID = existing ? existing.ClassID : '';
-              prepared.push({ rowNumber: line, payload: r });
-            });
-          } else if (type === 'subject') {
-            rows.forEach((row, index) => {
-              const r = {
-                SubjectCode: masterExcelRowValue(row, ['Kode Mapel', 'Kode Mata Pelajaran', 'Kode', 'SubjectCode', 'Code']).toUpperCase(),
-                SubjectName: masterExcelRowValue(row, ['Nama Mata Pelajaran', 'Mata Pelajaran', 'Nama Mapel', 'Nama', 'SubjectName', 'Mapel'])
-              };
-              const line = index + 2;
-              if (!r.SubjectCode || !r.SubjectName) { issues.push(`Baris ${line}: Kode Mapel dan Nama Mata Pelajaran wajib diisi.`); return; }
-              const key = r.SubjectCode.toLowerCase();
-              const nameKey = r.SubjectName.toLowerCase();
-              if (seen.has('code:' + key) || seen.has('name:' + nameKey)) { issues.push(`Baris ${line}: Kode atau nama mapel duplikat dalam file (${r.SubjectCode} / ${r.SubjectName}).`); return; }
-              seen.add('code:' + key); seen.add('name:' + nameKey);
-              const existing = (STATE.master.subjects || []).find(s => String(s.SubjectCode || '').trim().toLowerCase() === key)
-                || (STATE.master.subjects || []).find(s => String(s.SubjectName || '').trim().toLowerCase() === r.SubjectName.toLowerCase());
-              r.SubjectID = existing ? existing.SubjectID : '';
-              prepared.push({ rowNumber: line, payload: r });
-            });
-          } else if (type === 'teacher') {
-            rows.forEach((row, index) => {
-              const r = {
-                NIP: masterExcelRowValue(row, ['NIP', 'Nomor Induk Pegawai']),
-                FullName: masterExcelRowValue(row, ['Nama Guru', 'Nama Lengkap Guru', 'Nama', 'FullName', 'Name']),
-                Username: masterExcelRowValue(row, ['Username', 'User Name', 'Nama Pengguna']),
-                Password: masterExcelRowValue(row, ['Password', 'Kata Sandi']),
-                SubjectText: masterExcelRowValue(row, ['Mata Pelajaran Diampu', 'Mata Pelajaran', 'Mapel', 'Subjects', 'SubjectIDs']),
-                Phone: masterExcelRowValue(row, ['No HP', 'Nomor HP', 'Telepon', 'Phone', 'No. HP'])
-              };
-              const line = index + 2;
-              if (!r.FullName || !r.Username) { issues.push(`Baris ${line}: Nama Guru dan Username wajib diisi.`); return; }
-              const keyNip = r.NIP.toLowerCase();
-              const keyUser = r.Username.toLowerCase();
-              if (seen.has('u:' + keyUser) || (keyNip && seen.has('n:' + keyNip))) { issues.push(`Baris ${line}: NIP atau Username duplikat dalam file.`); return; }
-              seen.add('u:' + keyUser); if (keyNip) seen.add('n:' + keyNip);
-
-              const byNip = r.NIP ? (STATE.master.teachers || []).find(t => String(t.NIP || '').trim().toLowerCase() === keyNip) : null;
-              const byUser = (STATE.master.teachers || []).find(t => String(t.Username || '').trim().toLowerCase() === keyUser);
-              if (byNip && byUser && String(byNip.TeacherID) !== String(byUser.TeacherID)) {
-                issues.push(`Baris ${line}: NIP dan Username cocok dengan dua akun guru yang berbeda.`); return;
-              }
-              const existing = byNip || byUser;
-              if (!existing && !r.Password) { issues.push(`Baris ${line}: Password wajib diisi untuk akun guru baru.`); return; }
-
-              const subjectIDs = [];
-              const unknownSubjects = [];
-              if (r.SubjectText) {
-                r.SubjectText.split(/[;,|]/).map(v => v.trim()).filter(Boolean).forEach(token => {
-                  const found = (STATE.master.subjects || []).find(s =>
-                    String(s.SubjectID || '').toLowerCase() === token.toLowerCase() ||
-                    String(s.SubjectCode || '').toLowerCase() === token.toLowerCase() ||
-                    String(s.SubjectName || '').toLowerCase() === token.toLowerCase()
-                  );
-                  if (found) {
-                    if (!subjectIDs.includes(String(found.SubjectID))) subjectIDs.push(String(found.SubjectID));
-                  } else unknownSubjects.push(token);
-                });
-              }
-              if (unknownSubjects.length) { issues.push(`Baris ${line}: Mapel belum terdaftar: ${unknownSubjects.join(', ')}.`); return; }
-              prepared.push({ rowNumber: line, payload: {
-                TeacherID: existing ? existing.TeacherID : '',
-                NIP: r.NIP,
-                FullName: r.FullName,
-                Username: r.Username,
-                Password: existing && !r.Password ? '' : r.Password,
-                SubjectIDs: subjectIDs.join(','),
-                Phone: r.Phone
-              }});
-            });
-          }
-
-          if (!prepared.length) {
-            const detail = issues.slice(0, 8).join('\n');
-            throw new Error('Tidak ada baris valid untuk diimpor.' + (detail ? '\n' + detail : ''));
-          }
-
-          const warning = issues.length ? `\n\nDitemukan ${issues.length} baris bermasalah yang akan dilewati. Contoh:\n${issues.slice(0, 5).join('\n')}` : '';
-          const action = type === 'teacher' ? 'membuat atau memperbarui akun guru' : 'menambahkan atau memperbarui data';
-          if (!confirm(`File: ${file.name}\nJenis: Data ${typeName}\nBaris valid: ${prepared.length}\nBaris dilewati: ${issues.length}\n\nLanjutkan ${action}?${warning}`)) return;
-
-          let successCount = 0;
-          const failures = [];
-          showLoading(`Mengimpor data ${typeName}: 0/${prepared.length}...`);
-          for (let i = 0; i < prepared.length; i++) {
-            const item = prepared[i];
-            const actionName = type === 'class' ? 'saveClass' : type === 'subject' ? 'saveSubject' : 'saveTeacher';
-            try {
-              const result = await callBackend(actionName, [STATE.token, item.payload], null);
-              if (result && result.success) successCount++;
-              else failures.push(`Baris ${item.rowNumber}: ${(result && result.message) || 'Gagal disimpan.'}`);
-            } catch (err) {
-              failures.push(`Baris ${item.rowNumber}: ${err && err.message ? err.message : String(err)}`);
-            }
-            document.getElementById('loadingText').textContent = `Mengimpor data ${typeName}: ${i + 1}/${prepared.length}...`;
-          }
-          hideLoading();
-          input.value = '';
-          if (successCount > 0) await refreshTeacherData();
-
-          const totalProblems = issues.length + failures.length;
-          const summary = `Impor ${typeName} selesai. Berhasil: ${successCount}. Dilewati/gagal: ${totalProblems}.`;
-          showToast(summary, totalProblems ? (successCount ? 'warning' : 'error') : 'success');
-          if (totalProblems) {
-            const detailLines = [];
-            if (issues.length) detailLines.push('Validasi (dilewati):', ...issues.slice(0, 10));
-            if (failures.length) detailLines.push('Gagal dari server:', ...failures.slice(0, 10));
-            alert(summary + '\n\n' + detailLines.join('\n') + (totalProblems > 20 ? '\n...dan baris bermasalah lainnya.' : ''));
-          }
-        } catch (err) {
-          hideLoading();
-          showToast('Gagal mengimpor Excel: ' + (err && err.message ? err.message : String(err)), 'error');
-        } finally {
-          if (input) input.value = '';
-        }
-      };
-      reader.onerror = function() {
-        input.value = '';
-        showToast('File Excel tidak dapat dibaca.', 'error');
-      };
-      reader.readAsArrayBuffer(file);
-    }
 
 </script>
 </body>
