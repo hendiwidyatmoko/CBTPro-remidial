@@ -24,8 +24,7 @@
     };
   </script>
   <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
-
-  <script>
+<script>
     // Muat preferensi tema sebelum halaman dirender.
     try {
       document.documentElement.setAttribute('data-theme', localStorage.getItem('CBT_PRO_THEME') === 'dark' ? 'dark' : 'light');
@@ -761,6 +760,31 @@
       pointer-events: none;
       transition: filter 0.15s ease;
     }
+    /* Toast Peringatan Pelanggaran Khusus Ujian (Merah Mencolok di Bawah Tengah) */
+    #cheatAlertToast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(120px);
+      background: #dc2626;
+      color: #ffffff;
+      padding: 12px 22px;
+      border-radius: 999px;
+      font-size: 13.5px;
+      font-weight: 700;
+      box-shadow: 0 12px 28px rgba(220, 38, 38, 0.45);
+      z-index: 999999;
+      text-align: center;
+      max-width: 92%;
+      pointer-events: none;
+      opacity: 0;
+      transition: transform 0.25s ease, opacity 0.25s ease;
+    }
+    #cheatAlertToast.show {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+    }
+
     #examFsLockOverlay {
       position: fixed;
       inset: 0;
@@ -818,7 +842,9 @@
       }
       body.printing-custom-area .card { border: none !important; padding: 0 !important; }
     }
+  
 
+    /* ===== Tema & komponen visual lama dipulihkan; struktur PRO 5.1 tetap digunakan ===== */
     /* ================= TEMA GELAP SIGMA / CBT ================= */
     :root[data-theme="dark"] {
       color-scheme: dark;
@@ -1305,6 +1331,7 @@
       .student-result-score { letter-spacing: -2px; }
     }
 
+  
   </style>
 </head>
 <body>
@@ -1317,6 +1344,8 @@
 
   <!-- TOAST NOTIFICATION CONTAINER -->
   <div id="toastContainer"></div>
+  <!-- TOAST PERINGATAN PELANGGARAN UJIAN (MENONJOL) -->
+  <div id="cheatAlertToast"></div>
 
   <!-- OVERLAY PENGUNCI LAYAR PENUH (ANTI-CURANG v5.0) -->
   <div id="examFsLockOverlay" class="hidden">
@@ -1334,7 +1363,7 @@
   <div id="loginView" class="login-wrapper">
     <div class="login-card">
       <img id="loginSchoolLogo" src="https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEgjW4f8HOWIXBI-ls_kXPWcuByaerqG7SxJA9ST_zxi0PP8IOijR6SOpK3B1_0f0_Vwjv4Udmq7etkKPCdYWhC8MqcJNbkJgRpdu_2fcjHp4iS-CNrQUpfvncVzw3_WJMNoxQMyOfm6-LUTp4IdXl3UR_BvUz29seXfbOCFZzbFtr9jIZRkTFL1ajKExl5E/s1139/Logo%20tanpa%20bingkai.png" alt="Logo Sekolah" class="login-logo">
-      <div id="loginSchoolName" class="login-title">REMIDI BAHASA JAWA</div>
+      <div id="loginSchoolName" class="login-title">SMAN 1 PLAYEN</div>
       <div id="loginSubtitle" class="login-subtitle">Sistem Ujian Berbasis Komputer Terintegrasi</div>
 
       <form id="loginForm" onsubmit="handleLoginSubmit(event)">
@@ -1396,6 +1425,9 @@
         <button class="nav-btn" data-tab="tabAcademicRollover" onclick="switchTeacherTab('tabAcademicRollover')">
           <i class="fa-solid fa-arrows-rotate"></i> Pembaruan Tahun Ajaran
         </button>
+        <button class="nav-btn" data-tab="tabRooms" onclick="switchTeacherTab('tabRooms')">
+          <i class="fa-solid fa-building-user"></i> Ruang & Pengawas
+        </button>
 
         <div class="nav-section-label">Manajemen Soal</div>
         <button class="nav-btn" data-tab="tabBanks" onclick="switchTeacherTab('tabBanks')">
@@ -1422,7 +1454,7 @@
           <i class="fa-solid fa-shield-halved"></i> Monitoring & Reset Login
         </button>
         <button class="nav-btn" data-tab="tabPrintAdmin" onclick="switchTeacherTab('tabPrintAdmin')">
-          <i class="fa-solid fa-print"></i> Cetak Kartu, Hadir & Nilai
+          <i class="fa-solid fa-print"></i> Cetak Kartu & Daftar Hadir
         </button>
       </nav>
 
@@ -1528,7 +1560,6 @@
               <p>Identitas ini ditampilkan pada halaman login, dashboard, kartu ujian, dan kop laporan cetak.</p>
             </div>
           </div>
-
 
           <div class="card">
             <form id="schoolSettingsForm" onsubmit="handleSaveSchoolSettings(event)">
@@ -1817,6 +1848,64 @@
           </div>
         </section>
 
+
+        <!-- ==================== TAB 6B: RUANG UJIAN & PENGAWAS RUANG (v5.1) ==================== -->
+        <section id="tabRooms" class="teacher-tab hidden">
+          <div class="page-header">
+            <div class="page-title">
+              <h1>Manajemen Ruang Ujian & Pengawas Ruang</h1>
+              <p>Kelola ruang ujian beserta akun Pengawas Ruang yang hanya memiliki akses ke menu Monitoring &amp; Reset Login.</p>
+            </div>
+            <div style="display:flex; flex-wrap:wrap; gap:10px;">
+              <button class="btn btn-primary" onclick="openRoomModal()">
+                <i class="fa-solid fa-door-closed"></i> Tambah Ruang Ujian
+              </button>
+              <button class="btn btn-success" onclick="openSupervisorModal()">
+                <i class="fa-solid fa-user-shield"></i> Tambah Pengawas Ruang
+              </button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title"><i class="fa-solid fa-door-closed" style="color:var(--primary);"></i> Daftar Ruang Ujian</div>
+            </div>
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Nama Ruang</th>
+                    <th>Kelas Peserta di Ruang Ini</th>
+                    <th>Kapasitas</th>
+                    <th style="width:120px;">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="roomsTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title"><i class="fa-solid fa-user-shield" style="color:var(--success);"></i> Daftar Akun Pengawas Ruang</div>
+            </div>
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Nama Pengawas</th>
+                    <th>Username Login</th>
+                    <th>Ruang Tugas</th>
+                    <th>No. HP</th>
+                    <th style="width:120px;">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="supervisorsTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
         <!-- ==================== TAB 7: MANAJEMEN BANK SOAL ==================== -->
         <section id="tabBanks" class="teacher-tab hidden">
           <div class="page-header">
@@ -1858,6 +1947,9 @@
               <p>Mendukung Pilihan Ganda (PG), PG Kompleks (PGK), Menjodohkan, Benar/Salah, dan Essay (Koreksi Manual) beserta gambar &amp; Math Equation.</p>
             </div>
             <div style="display:flex; gap:10px;">
+              <button class="btn btn-success" onclick="exportQuestionsToWord()">
+                <i class="fa-solid fa-file-export"></i> Ekspor Soal ke Word (.docx)
+              </button>
               <button class="btn btn-outline" onclick="switchTeacherTab('tabWordImport')">
                 <i class="fa-solid fa-file-word"></i> Impor dari Word
               </button>
@@ -2004,7 +2096,6 @@
               <i class="fa-solid fa-plus"></i> Buat Ujian Baru
             </button>
           </div>
-
 
           <!-- Pengaturan visibilitas riwayat ujian pada dashboard siswa -->
           <div class="card" id="studentHistoryVisibilitySettingsCard">
@@ -2295,8 +2386,8 @@
         <section id="tabMonitoring" class="teacher-tab hidden">
           <div class="page-header">
             <div class="page-title">
-              <h1>Monitoring Ujian, Deteksi Kecurangan & Reset Login</h1>
-              <p>Pantau peserta yang berpindah tab/keluar browser secara real-time dan lakukan reset login jika peserta terkunci.</p>
+              <h1>Monitoring Ujian, Token & Reset Login</h1>
+              <p>Kelola token ujian (rotasi otomatis 5 menit), mode keamanan browser/Exambro, pantau pelanggaran, dan reset login peserta.</p>
             </div>
             <div style="display:flex; flex-wrap:wrap; gap:8px;">
               <button class="btn btn-primary" onclick="loadMonitoringData()">
@@ -2305,10 +2396,55 @@
               <button class="btn btn-outline admin-only-action" onclick="clearAllLoginHistory()"><i class="fa-solid fa-eraser"></i> Bersihkan Riwayat Login</button>
             </div>
           </div>
+
+          <div class="form-grid" style="margin-bottom:18px;">
+            <div class="card" style="margin-bottom:0; background:linear-gradient(135deg,#eff6ff,#ffffff); border-color:#bfdbfe;">
+              <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+                <div style="font-weight:800; color:var(--primary-dark);"><i class="fa-solid fa-key"></i> Token Ujian (Rotasi 5 Menit)</div>
+                <span id="monTokenStatusBadge" class="badge badge-gray">NONAKTIF</span>
+              </div>
+              <div style="display:flex; align-items:center; gap:14px; flex-wrap:wrap; margin-bottom:10px;">
+                <div id="monTokenCodeDisplay" style="font-family:monospace; font-size:28px; font-weight:800; letter-spacing:5px; color:var(--primary-dark); background:#fff; padding:6px 16px; border:2px dashed var(--primary); border-radius:10px;">------</div>
+                <div style="font-size:12.5px; color:var(--text-muted);">
+                  <div id="monTokenCountdownText">Token tidak aktif (siswa masuk tanpa token)</div>
+                </div>
+              </div>
+              <div class="admin-only-action" style="display:flex; flex-wrap:wrap; gap:8px;">
+                <button id="btnToggleTokenActive" class="btn btn-primary btn-sm" onclick="handleToggleGlobalToken()">
+                  <i class="fa-solid fa-power-off"></i> Aktifkan Token
+                </button>
+                <button id="btnRotateTokenNow" class="btn btn-outline btn-sm hidden" onclick="handleForceRotateToken()">
+                  <i class="fa-solid fa-rotate"></i> Ganti Token Sekarang
+                </button>
+              </div>
+            </div>
+
+            <div class="card" style="margin-bottom:0; background:#f8fafc;">
+              <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+                <div style="font-weight:800; color:var(--text-main);"><i class="fa-solid fa-shield-halved"></i> Keamanan Browser CBT (Mode Exambro)</div>
+                <span id="monSecurityStatusBadge" class="badge badge-green">AKTIF (Browser Biasa)</span>
+              </div>
+              <p style="font-size:12.5px; color:var(--text-muted); margin-bottom:12px;">
+                Nonaktifkan keamanan browser jika siswa mengerjakan menggunakan aplikasi <strong>Exambro</strong> agar tidak terjadi bentrok deteksi fullscreen/fokus.
+              </p>
+              <div class="admin-only-action">
+                <button id="btnToggleSecurityMode" class="btn btn-warning btn-sm" onclick="handleToggleSecurityMode()">
+                  <i class="fa-solid fa-mobile-screen-button"></i> Nonaktifkan Keamanan (Pakai Exambro)
+                </button>
+              </div>
+            </div>
+          </div>
+
           <div class="card">
             <div class="toolbar-filter">
-              <select id="monitoringExamSelect" class="form-control" style="min-width:300px;" onchange="loadMonitoringData()">
+              <select id="monitoringExamSelect" class="form-control" style="min-width:240px;" onchange="loadMonitoringData()">
                 <option value="">-- Semua Ujian --</option>
+              </select>
+              <select id="monitoringClassSelect" class="form-control" style="min-width:190px;" onchange="renderMonitoringTableFiltered()">
+                <option value="">-- Semua Kelas --</option>
+              </select>
+              <select id="monitoringRoomSelect" class="form-control" style="min-width:190px;" onchange="renderMonitoringTableFiltered()">
+                <option value="">-- Semua Ruang --</option>
               </select>
             </div>
             <div class="table-responsive">
@@ -2423,30 +2559,29 @@
           </div>
 
 
-          <div class="card no-print" style="margin-top:0;">
-            <div class="card-title" style="margin-bottom:14px;"><i class="fa-solid fa-file-invoice" style="color:var(--primary);"></i> Cetak Nilai Siswa</div>
-            <div class="form-grid" style="align-items:end;">
-              <div class="form-group" style="margin-bottom:0;">
-                <label for="printGradeSubjectSelect">Pilih Mata Pelajaran</label>
-                <select id="printGradeSubjectSelect" class="form-control">
-                  <option value="">-- Pilih Mata Pelajaran --</option>
-                </select>
+            <div class="card no-print" style="margin-top:0;">
+              <div class="card-title" style="margin-bottom:14px;"><i class="fa-solid fa-file-invoice" style="color:var(--primary);"></i> Cetak Nilai Siswa</div>
+              <div class="form-grid" style="align-items:end;">
+                <div class="form-group" style="margin-bottom:0;">
+                  <label for="printGradeSubjectSelect">Pilih Mata Pelajaran</label>
+                  <select id="printGradeSubjectSelect" class="form-control">
+                    <option value="">-- Pilih Mata Pelajaran --</option>
+                  </select>
+                </div>
+                <div class="form-group" style="margin-bottom:0;">
+                  <label for="printGradeClassSelect">Pilih Kelas</label>
+                  <select id="printGradeClassSelect" class="form-control">
+                    <option value="">-- Pilih Kelas --</option>
+                  </select>
+                </div>
+                <div class="form-group" style="margin-bottom:0;">
+                  <button class="btn btn-primary btn-block" type="button" onclick="generatePrintGradePreview()">
+                    <i class="fa-solid fa-eye"></i> Tampilkan Preview Nilai
+                  </button>
+                </div>
               </div>
-              <div class="form-group" style="margin-bottom:0;">
-                <label for="printGradeClassSelect">Pilih Kelas</label>
-                <select id="printGradeClassSelect" class="form-control">
-                  <option value="">-- Pilih Kelas --</option>
-                </select>
-              </div>
-              <div class="form-group" style="margin-bottom:0;">
-                <button class="btn btn-primary btn-block" type="button" onclick="generatePrintGradePreview()">
-                  <i class="fa-solid fa-eye"></i> Tampilkan Preview Nilai
-                </button>
-              </div>
+              <p style="font-size:12px; color:var(--text-muted); margin-top:10px;">Nilai yang dicetak adalah nilai tertinggi setiap siswa dari seluruh percobaan ujian/remedial pada mata pelajaran yang dipilih.</p>
             </div>
-            <p style="font-size:12px; color:var(--text-muted); margin-top:10px;">Nilai yang dicetak adalah nilai tertinggi setiap siswa dari seluruh percobaan ujian/remedial pada mata pelajaran yang dipilih.</p>
-          </div>
-
           <div id="printPreviewWrapper" class="card hidden">
             <div class="card-header no-print">
               <div class="card-title"><i class="fa-solid fa-file-lines"></i> Preview Dokumen Siap Cetak</div>
@@ -2534,7 +2669,7 @@
         <div id="runnerExamTitle" style="font-size:16px; font-weight:800;">UJIAN SEKOLAH</div>
         <div id="runnerStudentIdentity" style="font-size:12px; color:#bfdbfe;">Peserta: -</div>
       </div>
-      <div style="display:flex; align-items:center; gap:14px; flex-wrap:wrap;">
+      <div style="display:flex; align-items:center; gap:14px;">
         <button id="themeToggleExamButton" class="btn btn-outline btn-sm theme-toggle-btn" type="button" onclick="toggleAppTheme()" title="Ganti tema tampilan" aria-label="Ganti tema tampilan" style="background:rgba(255,255,255,.10); color:#fff; border-color:rgba(255,255,255,.25);">
           <span class="theme-toggle-dot"></span><i class="fa-solid fa-moon theme-toggle-icon"></i><span class="theme-toggle-label">Tema Gelap</span>
         </button>
@@ -2659,34 +2794,6 @@
       document.getElementById('loadingOverlay').classList.add('hidden');
     }
 
-    // Terapkan warna notifikasi secara langsung agar tetap terbaca pada semua tema,
-    // termasuk toast peringatan keamanan ketika siswa sedang mengerjakan ujian.
-    function applyToastTheme(toast) {
-      if (!toast) return;
-      const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
-      const kind = ['success', 'error', 'warning', 'info'].find(x => toast.classList.contains(x)) || 'info';
-      const darkColors = {
-        success: '#34d399', error: '#fb7185', warning: '#fbbf24', info: '#38bdf8'
-      };
-      const lightColors = {
-        success: '#16a34a', error: '#dc2626', warning: '#d97706', info: '#1d4ed8'
-      };
-      const accent = (isDark ? darkColors : lightColors)[kind];
-
-      toast.style.setProperty('background', isDark ? '#111c2e' : '#ffffff', 'important');
-      toast.style.setProperty('background-image', isDark ? 'linear-gradient(145deg, #17263d, #0d1728)' : 'none', 'important');
-      toast.style.setProperty('color', isDark ? '#f1f5f9' : '#0f172a', 'important');
-      toast.style.setProperty('border', `1px solid ${isDark ? '#334761' : '#e2e8f0'}`, 'important');
-      toast.style.setProperty('border-left', `5px solid ${accent}`, 'important');
-      toast.style.setProperty('box-shadow', isDark ? '0 18px 48px rgba(0,0,0,.52)' : '0 12px 30px rgba(15,23,42,.16)', 'important');
-
-      toast.querySelectorAll('div, span, p, strong').forEach(el => {
-        el.style.setProperty('color', isDark ? '#f1f5f9' : '#0f172a', 'important');
-      });
-      const icon = toast.querySelector('i');
-      if (icon) icon.style.setProperty('color', accent, 'important');
-    }
-
     function showToast(message, type = 'info') {
       const container = document.getElementById('toastContainer');
       const toast = document.createElement('div');
@@ -2707,78 +2814,6 @@
         toast.style.opacity = '0';
         setTimeout(() => toast.remove(), 250);
       }, 4200);
-    }
-
-
-
-    /* Floating hasil ujian siswa di tengah layar; otomatis tertutup setelah 3 detik. */
-    let _studentResultModalTimer = null;
-
-    function closeStudentResultModal() {
-      if (_studentResultModalTimer) {
-        clearTimeout(_studentResultModalTimer);
-        _studentResultModalTimer = null;
-      }
-      const overlay = document.getElementById('studentExamResultOverlay');
-      if (!overlay) return;
-      overlay.style.opacity = '0';
-      overlay.style.transition = 'opacity .18s ease';
-      setTimeout(() => overlay.remove(), 190);
-    }
-
-    function showStudentExamResultModal(result, showScore = true) {
-      closeStudentResultModal();
-      const rawGrade = result && result.FinalGrade;
-      const numericGrade = Number(rawGrade);
-      const hasGrade = showScore && rawGrade !== null && rawGrade !== undefined && rawGrade !== '' && Number.isFinite(numericGrade);
-      const passedText = String((result && result.IsPassed) || '').toUpperCase();
-      const isPassed = passedText === 'TUNTAS';
-      const isFail = hasGrade && !isPassed;
-      const gradeText = hasGrade
-        ? numericGrade.toLocaleString('id-ID', { minimumFractionDigits: 0, maximumFractionDigits: 2 })
-        : '';
-      const title = hasGrade
-        ? (isPassed ? 'Hebat! Ujian Selesai' : 'Tetap Semangat!')
-        : 'Ujian Berhasil Dikumpulkan';
-      const subtitle = hasGrade
-        ? 'Terima kasih sudah berusaha memberikan yang terbaik.'
-        : 'Jawaban Anda sudah berhasil dikumpulkan. Nilai belum ditampilkan oleh Guru.';
-      const message = hasGrade
-        ? (isPassed
-            ? 'Selamat atas pencapaianmu. Terus pertahankan semangat belajar dan prestasimu!'
-            : 'Jangan menyerah. Jadikan hasil ini sebagai penyemangat untuk belajar dan mencoba lebih baik lagi.')
-        : 'Terima kasih telah mengikuti ujian. Silakan periksa kembali informasi dari Guru.';
-      const statusText = hasGrade ? (isPassed ? 'TUNTAS' : 'BELUM TUNTAS') : 'SELESAI';
-      const iconClass = hasGrade ? (isPassed ? 'fa-trophy' : 'fa-heart') : 'fa-circle-check';
-
-      const overlay = document.createElement('div');
-      overlay.id = 'studentExamResultOverlay';
-      overlay.className = 'student-result-overlay';
-      overlay.setAttribute('role', 'dialog');
-      overlay.setAttribute('aria-modal', 'true');
-      overlay.setAttribute('aria-labelledby', 'studentExamResultTitle');
-      overlay.setAttribute('aria-live', 'assertive');
-      overlay.onclick = (event) => {
-        if (event.target === overlay) closeStudentResultModal();
-      };
-      overlay.innerHTML = `
-        <div class="student-result-card">
-          <button type="button" class="student-result-close" aria-label="Tutup notifikasi" onclick="closeStudentResultModal()"><i class="fa-solid fa-xmark"></i></button>
-          <div class="student-result-icon ${isFail ? 'fail' : ''}"><i class="fa-solid ${iconClass}"></i></div>
-          <p class="student-result-kicker">HASIL PENGERJAAN UJIAN</p>
-          <h2 id="studentExamResultTitle" class="student-result-title">${escapeHtml(title)}</h2>
-          <p class="student-result-subtitle">${escapeHtml(subtitle)}</p>
-          ${hasGrade ? `<div class="student-result-score">${escapeHtml(gradeText)}</div>` : ''}
-          <div class="student-result-status ${isFail ? 'fail' : ''}"><i class="fa-solid ${isPassed ? 'fa-circle-check' : (isFail ? 'fa-circle-exclamation' : 'fa-check')}"></i> ${escapeHtml(statusText)}</div>
-          <p class="student-result-message">${escapeHtml(message)}</p>
-          <button type="button" class="student-result-dismiss" onclick="closeStudentResultModal()">Mengerti</button>
-          <div class="student-result-countdown" aria-label="Notifikasi tertutup otomatis dalam 3 detik"><span></span></div>
-        </div>
-      `;
-      document.body.appendChild(overlay);
-      _studentResultModalTimer = setTimeout(closeStudentResultModal, 3000);
-      const closeButton = overlay.querySelector('.student-result-close');
-      if (closeButton) closeButton.focus({ preventScroll: true });
     }
 
     function escapeHtml(str) {
@@ -3276,14 +3311,9 @@
       } catch (e) {}
     });
 
-    function isEnabledSetting(value, defaultValue = true) {
-      if (value === undefined || value === null || String(value).trim() === '') return defaultValue;
-      return ['true', '1', 'yes', 'on', 'aktif'].includes(String(value).trim().toLowerCase());
-    }
-
     function applySchoolBranding() {
       const s = STATE.settings || {};
-      const name = s.SCHOOL_NAME || 'REMIDI BAHASA JAWA';
+      const name = s.SCHOOL_NAME || 'SMAN 1 PLAYEN';
       const logo = s.SCHOOL_LOGO || 'https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEgjW4f8HOWIXBI-ls_kXPWcuByaerqG7SxJA9ST_zxi0PP8IOijR6SOpK3B1_0f0_Vwjv4Udmq7etkKPCdYWhC8MqcJNbkJgRpdu_2fcjHp4iS-CNrQUpfvncVzw3_WJMNoxQMyOfm6-LUTp4IdXl3UR_BvUz29seXfbOCFZzbFtr9jIZRkTFL1ajKExl5E/s1139/Logo%20tanpa%20bingkai.png';
       const tp = 'TP ' + (s.ACADEMIC_YEAR || '2026/2027') + ' - ' + (s.SEMESTER || 'Ganjil');
 
@@ -3311,14 +3341,14 @@
       const tzEl = document.getElementById('setTimezone');
       if (tzEl) tzEl.value = s.TIMEZONE || 'WIB';
       const cityEl = document.getElementById('setSchoolCity');
-      if (cityEl) cityEl.value = s.SCHOOL_CITY || '';
+      if (cityEl) cityEl.value = getCleanSchoolCity();
       const lhModeEl = document.getElementById('setLetterheadMode');
       if (lhModeEl) lhModeEl.value = s.LETTERHEAD_MODE || 'STANDARD';
       const lhUrlEl = document.getElementById('setLetterheadUrl');
       if (lhUrlEl) lhUrlEl.value = s.SCHOOL_LETTERHEAD_IMAGE || '';
       const cardUrlEl = document.getElementById('printCardExamUrl');
       if (cardUrlEl && !cardUrlEl.value) cardUrlEl.value = s.EXAM_PORTAL_URL || '';
-
+    
       const historyToggle = document.getElementById('studentHistoryVisibilityToggle');
       if (historyToggle) historyToggle.checked = isEnabledSetting(s.SHOW_STUDENT_EXAM_HISTORY, true);
       updateStudentHistoryVisibilityStatus();
@@ -3367,21 +3397,34 @@
         document.getElementById('studentDashboardView').classList.add('hidden');
         document.getElementById('examRunnerView').classList.add('hidden');
         document.getElementById('teacherAppView').classList.remove('hidden');
-        const isAdmin = STATE.session.IsAdmin !== false;
-        const roleLabel = isAdmin ? 'Administrator' : 'Guru Mapel';
-        document.getElementById('topbarTeacherName').innerHTML = `<i class="fa-solid fa-user-tie"></i> ${escapeHtml(STATE.session.FullName)} (${roleLabel})`;
-        const adminOnlyTabs = ['tabSettings', 'tabTeachers', 'tabSubjects', 'tabClasses', 'tabStudents', 'tabAcademicRollover', 'tabPrintAdmin'];
+        const proctorInfo = getCurrentProctorInfo();
+        const isProctor = Boolean(proctorInfo);
+        const isAdmin = !isProctor && (STATE.session.IsAdmin !== false);
+        const roleLabel = isProctor ? ('Pengawas Ruang' + (proctorInfo.RoomName ? ' - ' + proctorInfo.RoomName : '')) : (isAdmin ? 'Administrator' : 'Guru Mapel');
+        document.getElementById('topbarTeacherName').innerHTML = `<i class="fa-solid fa-user-tie"></i> ${escapeHtml(STATE.session.FullName)} (${escapeHtml(roleLabel)})`;
+        const adminOnlyTabs = ['tabSettings', 'tabTeachers', 'tabSubjects', 'tabClasses', 'tabStudents', 'tabAcademicRollover', 'tabRooms', 'tabPrintAdmin'];
         document.querySelectorAll('.sidebar-nav .nav-btn').forEach(btn => {
           const t = btn.getAttribute('data-tab');
-          btn.classList.toggle('hidden', !isAdmin && adminOnlyTabs.includes(t));
+          if (isProctor) {
+            btn.classList.toggle('hidden', t !== 'tabMonitoring');
+          } else {
+            btn.classList.toggle('hidden', !isAdmin && adminOnlyTabs.includes(t));
+          }
         });
         document.querySelectorAll('.sidebar-nav .nav-section-label').forEach(lbl => {
-          if (lbl.textContent.trim() === 'Data Master') lbl.classList.toggle('hidden', !isAdmin);
+          const txt = lbl.textContent.trim();
+          if (isProctor) {
+            lbl.classList.toggle('hidden', txt !== 'Pelaksanaan & Evaluasi');
+          } else if (txt === 'Data Master') {
+            lbl.classList.toggle('hidden', !isAdmin);
+          } else {
+            lbl.classList.remove('hidden');
+          }
         });
         document.querySelectorAll('.admin-only-action').forEach(el => {
           el.classList.toggle('hidden', !isAdmin);
         });
-        switchTeacherTab('tabDashboard');
+        switchTeacherTab(isProctor ? 'tabMonitoring' : 'tabDashboard');
         refreshTeacherData();
       } else {
         document.getElementById('teacherAppView').classList.add('hidden');
@@ -3447,6 +3490,10 @@
       renderAcademicYearRolloverPanel();
       renderBanksTable();
       renderExamsTable();
+      renderRoomsTable();
+      renderSupervisorsTable();
+      updateSecurityStatusUI();
+      applyTokenStatusUI();
     }
 
     function populateDropdownFilters() {
@@ -3481,6 +3528,28 @@
       const monEx = document.getElementById('monitoringExamSelect');
       if (monEx) monEx.innerHTML = '<option value="">-- Semua Ujian --</option>' +
         STATE.master.exams.map(ex => `<option value="${ex.ExamID}">${escapeHtml(ex.ExamTitle)} (${escapeHtml(ex.SubjectName)} - ${escapeHtml(ex.ExamDate)})</option>`).join('');
+      const monCls = document.getElementById('monitoringClassSelect');
+      if (monCls) {
+        const curMc = monCls.value;
+        monCls.innerHTML = '<option value="">-- Semua Kelas --</option>' +
+          STATE.master.classes.map(c => `<option value="${c.ClassID}">${escapeHtml(c.ClassName)}</option>`).join('');
+        monCls.value = curMc;
+      }
+      const monRm = document.getElementById('monitoringRoomSelect');
+      if (monRm) {
+        const cfgRooms = parseV51Config().rooms || [];
+        const curMr = monRm.value;
+        monRm.innerHTML = '<option value="">-- Semua Ruang --</option>' +
+          cfgRooms.map(r => `<option value="${r.RoomID}">${escapeHtml(r.RoomName)}</option>`).join('');
+        const pInfo = getCurrentProctorInfo();
+        if (pInfo && pInfo.RoomID) {
+          monRm.value = pInfo.RoomID;
+          monRm.disabled = true;
+        } else {
+          monRm.disabled = false;
+          monRm.value = curMr;
+        }
+      }
 
       const attEx = document.getElementById('printAttExamSelect');
       if (attEx) attEx.innerHTML = examOpts;
@@ -3495,8 +3564,7 @@
 
       const attCls = document.getElementById('printAttClassSelect');
       if (attCls) attCls.innerHTML = clsFilter.innerHTML;
-
-      // Filter untuk fitur cetak daftar nilai dari PRO 4.3.
+    
       const printGradeSubject = document.getElementById('printGradeSubjectSelect');
       if (printGradeSubject) {
         printGradeSubject.innerHTML = '<option value="">-- Pilih Mata Pelajaran --</option>' +
@@ -3506,285 +3574,6 @@
       if (printGradeClass) {
         printGradeClass.innerHTML = '<option value="">-- Pilih Kelas --</option>' +
           STATE.master.classes.map(cls => `<option value="${cls.ClassID}">${escapeHtml(cls.ClassName)} (Kelas ${escapeHtml(cls.GradeLevel)})</option>`).join('');
-      }
-    }
-
-    /* ================= PEMBARUAN DATABASE TAHUN AJARAN VIA UPLOAD ROSTER ================= */
-    window._academicRosterRows = [];
-    window._academicRosterPreview = null;
-
-    function rolloverGradeNumber(cls) {
-      const raw = String((cls && cls.GradeLevel) || '').trim().toUpperCase();
-      const numeric = parseInt(raw.replace(/\D/g, ''), 10);
-      if (Number.isFinite(numeric)) return numeric;
-      if (raw === 'XII') return 12;
-      if (raw === 'XI') return 11;
-      if (raw === 'X') return 10;
-      const nm = String((cls && cls.ClassName) || '').toUpperCase().trim();
-      if (/^(KELAS\s*)?XII([ .-]|$)/.test(nm)) return 12;
-      if (/^(KELAS\s*)?XI([ .-]|$)/.test(nm)) return 11;
-      if (/^(KELAS\s*)?X([ .-]|$)/.test(nm)) return 10;
-      const n = nm.match(/^(KELAS\s*)?(\d{1,2})([ .-]|$)/);
-      return n ? Number(n[2]) : NaN;
-    }
-
-    function rolloverNextAcademicYear(year) {
-      const m = String(year || '').match(/^(\d{4})\s*\/\s*(\d{4})$/);
-      return m ? `${Number(m[1]) + 1}/${Number(m[2]) + 1}` : '';
-    }
-
-    function renderAcademicYearRolloverPanel() {
-      const currentYear = String((STATE.settings || {}).ACADEMIC_YEAR || '').trim();
-      const info = document.getElementById('rolloverCurrentYearInfo');
-      if (info) info.textContent = `Tahun pelajaran saat ini: ${currentYear || '-'} | Semester: ${(STATE.settings || {}).SEMESTER || '-'}`;
-      const yearInput = document.getElementById('rolloverAcademicYear');
-      if (yearInput && (!yearInput.value || yearInput.dataset.sourceYear !== currentYear)) {
-        yearInput.value = rolloverNextAcademicYear(currentYear) || '';
-        yearInput.dataset.sourceYear = currentYear;
-      }
-      const semInput = document.getElementById('rolloverSemester');
-      if (semInput && !semInput.dataset.userChanged) semInput.value = 'Ganjil';
-    }
-
-    function downloadAcademicRosterTemplate() {
-      const sample = [
-        { NIS: '2027001', NISN: '0123456789', Nama: 'Contoh Siswa Baru', Kelas: 'X.A', Tingkat: '10', Username: '', Password: '' },
-        { NIS: '2025001', NISN: '0101234567', Nama: 'Contoh Siswa Naik Kelas', Kelas: 'XI.A', Tingkat: '11', Username: '', Password: '' }
-      ];
-      const ws = XLSX.utils.json_to_sheet(sample);
-      ws['!cols'] = [{wch:16},{wch:18},{wch:28},{wch:14},{wch:10},{wch:18},{wch:18}];
-      const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, 'Database_Siswa_Baru');
-      XLSX.writeFile(wb, 'Template_Update_Database_Siswa_Tahun_Ajaran.xlsx');
-    }
-
-    function normalizeRosterHeader(value) {
-      return String(value || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-    }
-
-    function mapRosterExcelRow(row) {
-      const values = {};
-      Object.keys(row || {}).forEach(key => { values[normalizeRosterHeader(key)] = row[key]; });
-      const take = (...keys) => {
-        for (const key of keys) {
-          const value = values[normalizeRosterHeader(key)];
-          if (value !== undefined && value !== null && String(value).trim() !== '') return String(value).trim();
-        }
-        return '';
-      };
-      return {
-        NIS: take('NIS', 'Nomor Induk Siswa'),
-        NISN: take('NISN', 'Nomor Induk Siswa Nasional'),
-        Nama: take('Nama', 'Nama Siswa', 'FullName', 'Name'),
-        Kelas: take('Kelas', 'Nama Kelas', 'ClassName', 'Class', 'Rombel'),
-        Tingkat: take('Tingkat', 'GradeLevel', 'Level'),
-        Username: take('Username', 'User Name'),
-        Password: take('Password', 'Kata Sandi')
-      };
-    }
-
-    async function handleAcademicRosterFile(event) {
-      const file = event && event.target && event.target.files ? event.target.files[0] : null;
-      window._academicRosterRows = [];
-      window._academicRosterPreview = null;
-      const preview = document.getElementById('rolloverRosterPreview');
-      const applyBtn = document.getElementById('btnApplyRosterUpdate');
-      if (preview) { preview.classList.add('hidden'); preview.innerHTML = ''; }
-      if (applyBtn) applyBtn.disabled = true;
-      if (!file) {
-        const info = document.getElementById('rolloverUploadFileInfo');
-        if (info) info.textContent = 'Belum ada file database siswa yang dipilih.';
-        return;
-      }
-      try {
-        const buffer = await file.arrayBuffer();
-        const workbook = XLSX.read(buffer, { type: 'array', cellText: true, cellDates: false });
-        const sheet = workbook.Sheets[workbook.SheetNames[0]];
-        const rawRows = XLSX.utils.sheet_to_json(sheet, { defval: '', raw: false });
-        const rows = rawRows.map(mapRosterExcelRow).filter(r => r.NIS || r.Nama || r.Kelas);
-        if (!rows.length) throw new Error('File tidak memiliki baris data siswa.');
-        const missing = rows.findIndex(r => !r.NIS || !r.Nama || !r.Kelas);
-        if (missing >= 0) throw new Error(`Baris data ke-${missing + 2} belum lengkap. NIS, Nama, dan Kelas wajib diisi.`);
-        const seenNis = new Set();
-        const seenNisn = new Set();
-        for (let i = 0; i < rows.length; i++) {
-          const nis = rows[i].NIS.trim();
-          const nisn = rows[i].NISN.trim();
-          if (seenNis.has(nis)) throw new Error(`NIS ${nis} tercantum lebih dari satu kali (baris data ke-${i + 2}).`);
-          seenNis.add(nis);
-          if (nisn) {
-            if (seenNisn.has(nisn)) throw new Error(`NISN ${nisn} tercantum lebih dari satu kali (baris data ke-${i + 2}).`);
-            seenNisn.add(nisn);
-          }
-        }
-        window._academicRosterRows = rows;
-        const info = document.getElementById('rolloverUploadFileInfo');
-        if (info) info.textContent = `${file.name} · ${rows.length} baris siswa siap diperiksa.`;
-        showToast(`File terbaca: ${rows.length} data siswa. Klik Periksa & Preview Database.`, 'success');
-      } catch (err) {
-        window._academicRosterRows = [];
-        showToast('File tidak dapat dibaca: ' + err.message, 'error');
-      }
-    }
-
-    function findExistingStudentForRoster(row, existingStudents) {
-      const nisMatches = existingStudents.filter(s => String(s.NIS || '').trim() === row.NIS.trim());
-      const nisnMatches = row.NISN ? existingStudents.filter(s => String(s.NISN || '').trim() === row.NISN.trim()) : [];
-      const ids = new Set([...nisMatches, ...nisnMatches].map(s => String(s.StudentID)));
-      if (ids.size > 1) return { conflict: true };
-      return { student: nisMatches[0] || nisnMatches[0] || null };
-    }
-
-    function previewAcademicRosterUpdate() {
-      const year = String(document.getElementById('rolloverAcademicYear')?.value || '').trim();
-      const semester = document.getElementById('rolloverSemester')?.value || 'Ganjil';
-      const rows = window._academicRosterRows || [];
-      if (!year) { showToast('Tahun pelajaran baru wajib diisi.', 'warning'); return; }
-      if (year === String((STATE.settings || {}).ACADEMIC_YEAR || '').trim()) { showToast('Tahun pelajaran baru tidak boleh sama dengan tahun pelajaran saat ini.', 'warning'); return; }
-      if (!rows.length) { showToast('Pilih dan baca file database siswa terlebih dahulu.', 'warning'); return; }
-
-      const existing = (STATE.master.students || []);
-      const knownClassNames = new Set((STATE.master.classes || []).map(c => String(c.ClassName || '').trim().toLowerCase()));
-      const unmatchedClasses = [...new Set(rows.map(r => r.Kelas).filter(name => !knownClassNames.has(String(name).trim().toLowerCase())))];
-      const unrecognizedClasses = unmatchedClasses.filter(name => !Number.isFinite(rolloverGradeNumber({ ClassName: name, GradeLevel: (rows.find(r => r.Kelas === name) || {}).Tingkat })));
-      if (unrecognizedClasses.length) {
-        showToast('Tingkat kelas tidak dikenali untuk: ' + unrecognizedClasses.join(', ') + '. Isi kolom Tingkat pada file atau buat kelas tersebut di Data Kelas.', 'error');
-        return;
-      }
-      const matchedIds = new Set();
-      const previewRows = [];
-      let updatedCount = 0, newCount = 0, reactivatedCount = 0;
-      for (const row of rows) {
-        const match = findExistingStudentForRoster(row, existing);
-        if (match.conflict) {
-          showToast(`NIS ${row.NIS} dan NISN ${row.NISN} merujuk ke dua siswa lama yang berbeda. Perbaiki file sebelum melanjutkan.`, 'error');
-          return;
-        }
-        const old = match.student;
-        if (old && matchedIds.has(String(old.StudentID))) {
-          showToast(`Data siswa ${row.Nama} terhubung ke siswa lama yang sama lebih dari satu kali. Periksa NIS/NISN.`, 'error');
-          return;
-        }
-        if (old) {
-          matchedIds.add(String(old.StudentID));
-          if (String(old.StudentStatus || 'AKTIF').toUpperCase() === 'LULUS') reactivatedCount++;
-          if (String(old.ClassName || '').trim().toLowerCase() !== row.Kelas.trim().toLowerCase()) updatedCount++;
-          previewRows.push({ status: String(old.StudentStatus || 'AKTIF').toUpperCase() === 'LULUS' ? 'Diaktifkan kembali' : (String(old.ClassName || '').trim().toLowerCase() !== row.Kelas.trim().toLowerCase() ? 'Pindah kelas' : 'Data diperbarui'), ...row });
-        } else {
-          newCount++;
-          previewRows.push({ status: 'Siswa baru', ...row });
-        }
-      }
-
-      const classesById = new Map((STATE.master.classes || []).map(c => [String(c.ClassID), c]));
-      const graduates = existing.filter(s => {
-        if (String(s.StudentStatus || 'AKTIF').toUpperCase() === 'LULUS' || matchedIds.has(String(s.StudentID))) return false;
-        const cls = classesById.get(String(s.ClassID)) || { ClassName: s.ClassName, GradeLevel: '' };
-        return rolloverGradeNumber(cls) === 12;
-      });
-      const preview = document.getElementById('rolloverRosterPreview');
-      preview.innerHTML = `
-        <div style="font-weight:800;margin-bottom:10px;"><i class="fa-solid fa-clipboard-check" style="color:var(--success);"></i> Hasil Preview Database Siswa</div>
-        <div class="stats-grid" style="margin-bottom:12px;">
-          <div class="stat-card"><div class="stat-info"><h3>${rows.length}</h3><p>Data dalam file baru</p></div></div>
-          <div class="stat-card"><div class="stat-info"><h3>${updatedCount}</h3><p>Siswa berpindah kelas</p></div></div>
-          <div class="stat-card"><div class="stat-info"><h3>${newCount}</h3><p>Siswa baru ditambahkan</p></div></div>
-          <div class="stat-card"><div class="stat-info"><h3>${graduates.length}</h3><p>Kelas XII/12 menjadi alumni</p></div></div>
-          <div class="stat-card"><div class="stat-info"><h3>${unmatchedClasses.length}</h3><p>Kelas baru dibuat otomatis</p></div></div>
-        </div>
-        ${reactivatedCount ? `<p style="font-size:12px;color:var(--warning);margin-bottom:8px;">${reactivatedCount} siswa berstatus Lulus/Alumni ditemukan kembali pada file baru dan akan diaktifkan.</p>` : ''}
-        <p style="font-size:12px;color:var(--text-muted);margin-bottom:10px;">Tahun tujuan: <strong>${escapeHtml(year)}</strong> · Semester: <strong>${escapeHtml(semester)}</strong>. Pencocokan menggunakan NIS terlebih dahulu, lalu NISN.</p>
-        <div class="table-responsive" style="max-height:320px;overflow:auto;">
-          <table class="data-table"><thead><tr><th>No.</th><th>NIS</th><th>Nama</th><th>Kelas Baru</th><th>Status Proses</th></tr></thead><tbody>
-          ${previewRows.slice(0, 30).map((r, i) => `<tr><td>${i + 1}</td><td>${escapeHtml(r.NIS)}</td><td>${escapeHtml(r.Nama)}</td><td>${escapeHtml(r.Kelas)}</td><td><span class="badge ${r.status === 'Siswa baru' ? 'badge-blue' : (r.status === 'Diaktifkan kembali' ? 'badge-yellow' : 'badge-green')}">${escapeHtml(r.status)}</span></td></tr>`).join('')}
-          </tbody></table>
-        </div>
-        ${previewRows.length > 30 ? `<div style="font-size:11px;color:var(--text-muted);margin-top:6px;">Menampilkan 30 dari ${previewRows.length} baris.</div>` : ''}
-        ${graduates.length ? `<details style="margin-top:12px;"><summary style="cursor:pointer;font-weight:700;color:var(--warning);">Lihat ${graduates.length} siswa kelas XII/12 yang akan menjadi Lulus/Alumni</summary><ul style="padding-left:20px;margin-top:8px;font-size:12px;">${graduates.map(s => `<li>${escapeHtml(s.NIS)} — ${escapeHtml(s.FullName)} (${escapeHtml(s.ClassName)})</li>`).join('')}</ul></details>` : '<p style="font-size:12px;color:var(--success);margin-top:10px;">Tidak ada siswa kelas XII/12 yang perlu ditandai Lulus/Alumni.</p>'}
-        <div style="font-size:12px;color:var(--danger);margin-top:12px;font-weight:600;">Periksa seluruh ringkasan sebelum memproses. Siswa kelas XII/12 yang muncul di file baru tidak otomatis diluluskan karena dianggap masih tercatat aktif.</div>`;
-      preview.classList.remove('hidden');
-      window._academicRosterPreview = { AcademicYear: year, Semester: semester, Students: rows, counts: { updatedCount, newCount, graduatedCount: graduates.length, reactivatedCount, createdClassCount: unmatchedClasses.length } };
-      document.getElementById('btnApplyRosterUpdate').disabled = false;
-      showToast('Preview selesai. Periksa ringkasan sebelum memproses database.', 'success');
-    }
-
-    function resetAcademicRosterUpload() {
-      window._academicRosterRows = [];
-      window._academicRosterPreview = null;
-      const input = document.getElementById('rolloverStudentFile');
-      if (input) input.value = '';
-      const info = document.getElementById('rolloverUploadFileInfo');
-      if (info) info.textContent = 'Belum ada file database siswa yang dipilih.';
-      const preview = document.getElementById('rolloverRosterPreview');
-      if (preview) { preview.innerHTML = ''; preview.classList.add('hidden'); }
-      const applyBtn = document.getElementById('btnApplyRosterUpdate');
-      if (applyBtn) applyBtn.disabled = true;
-    }
-
-    async function applyAcademicRosterUpdate() {
-      const preview = window._academicRosterPreview;
-      if (!preview || !preview.Students || !preview.Students.length) {
-        showToast('Periksa dan preview file database terlebih dahulu.', 'warning');
-        return;
-      }
-      const c = preview.counts || {};
-      const oldYear = String((STATE.settings || {}).ACADEMIC_YEAR || 'tahun sebelumnya');
-      const prompt = `Proses pembaruan database ${oldYear} menjadi ${preview.AcademicYear} (${preview.Semester})?\n\n` +
-        `${preview.Students.length} siswa ada di file baru.\n` +
-        `${c.updatedCount || 0} siswa berpindah kelas.\n` +
-        `${c.newCount || 0} siswa baru akan ditambahkan.\n` +
-        `${c.graduatedCount || 0} siswa kelas XII/12 yang tidak ada dalam file akan ditandai LULUS/ALUMNI.\n` +
-        `${c.reactivatedCount || 0} alumni yang muncul kembali akan diaktifkan.\n\n` +
-        `Akun dan sesi login siswa akan disesuaikan. Riwayat ujian/nilai lama tetap dipertahankan. Pastikan backup database sudah dibuat. Lanjutkan?`;
-      if (!confirm(prompt)) return;
-      const payload = { AcademicYear: preview.AcademicYear, Semester: preview.Semester, Students: preview.Students };
-      const res = await callBackend('importNewAcademicRoster', [STATE.token, payload], 'Memperbarui database siswa dan tahun ajaran...');
-      if (!res || !res.success) {
-        showToast((res && res.message) || 'Pembaruan database gagal.', 'error');
-        return;
-      }
-      showToast(res.message || 'Database siswa berhasil diperbarui.', 'success');
-      resetAcademicRosterUpload();
-      await refreshTeacherData();
-      renderAcademicYearRolloverPanel();
-    }
-
-    /* ================= PENGATURAN VISIBILITAS RIWAYAT SISWA ================= */
-    function updateStudentHistoryVisibilityStatus() {
-      const toggle = document.getElementById('studentHistoryVisibilityToggle');
-      const status = document.getElementById('studentHistoryVisibilityStatus');
-      if (!toggle || !status) return;
-      status.textContent = toggle.checked
-        ? 'Status: riwayat ujian ditampilkan pada dashboard siswa.'
-        : 'Status: riwayat ujian disembunyikan dari dashboard siswa. Data tetap tersimpan untuk laporan Administrator.';
-      status.style.color = toggle.checked ? 'var(--success)' : 'var(--text-muted)';
-    }
-
-    async function saveStudentHistoryVisibility() {
-      const toggle = document.getElementById('studentHistoryVisibilityToggle');
-      if (!toggle) return;
-      const previousValue = isEnabledSetting(STATE.settings.SHOW_STUDENT_EXAM_HISTORY, true);
-      const requestedValue = !!toggle.checked;
-      toggle.disabled = true;
-      try {
-        const res = await callBackend('setStudentHistoryVisibility', [STATE.token, requestedValue], 'Menyimpan pengaturan riwayat ujian siswa...');
-        if (!res || !res.success) {
-          toggle.checked = previousValue;
-          updateStudentHistoryVisibilityStatus();
-          showToast((res && res.message) || 'Pengaturan riwayat siswa gagal disimpan.', 'error');
-          return;
-        }
-        STATE.settings = { ...(STATE.settings || {}), SHOW_STUDENT_EXAM_HISTORY: requestedValue ? 'TRUE' : 'FALSE' };
-        toggle.checked = requestedValue;
-        updateStudentHistoryVisibilityStatus();
-        showToast(requestedValue
-          ? 'Riwayat ujian sekarang ditampilkan pada dashboard siswa.'
-          : 'Riwayat ujian sekarang disembunyikan dari dashboard siswa. Data nilai tetap aman.', 'success');
-      } catch (err) {
-        toggle.checked = previousValue;
-        updateStudentHistoryVisibilityStatus();
-      } finally {
-        toggle.disabled = false;
       }
     }
 
@@ -3800,7 +3589,7 @@
         SCHOOL_LOGO: document.getElementById('setSchoolLogoUrl').value.trim(),
         SCHOOL_ADDRESS: document.getElementById('setSchoolAddress').value.trim(),
         TIMEZONE: document.getElementById('setTimezone').value,
-        SCHOOL_CITY: document.getElementById('setSchoolCity') ? document.getElementById('setSchoolCity').value.trim() : '',
+        SCHOOL_CITY: encodeSchoolCityWithV51(document.getElementById('setSchoolCity') ? document.getElementById('setSchoolCity').value.trim() : '', parseV51Config()),
         LETTERHEAD_MODE: document.getElementById('setLetterheadMode') ? document.getElementById('setLetterheadMode').value : 'STANDARD',
         SCHOOL_LETTERHEAD_IMAGE: document.getElementById('setLetterheadUrl') ? document.getElementById('setLetterheadUrl').value.trim() : ''
       };
@@ -3849,11 +3638,12 @@
       const subjMap = {};
       STATE.master.subjects.forEach(s => { subjMap[s.SubjectID] = s.SubjectName; });
 
-      const list = STATE.master.teachers.filter(t =>
-        String(t.FullName).toLowerCase().includes(q) ||
-        String(t.NIP).toLowerCase().includes(q) ||
-        String(t.Username).toLowerCase().includes(q)
-      );
+      const list = STATE.master.teachers.filter(t => {
+        if (String(t.NIP || '').indexOf('PROCTOR:') === 0) return false;
+        return String(t.FullName).toLowerCase().includes(q) ||
+          String(t.NIP).toLowerCase().includes(q) ||
+          String(t.Username).toLowerCase().includes(q);
+      });
 
       const tbody = document.getElementById('teachersTableBody');
       if (list.length === 0) {
@@ -5319,10 +5109,6 @@
             <input type="number" id="mdlExCount" class="form-control" value="${ex.QuestionCount || 20}" min="1">
           </div>
           <div class="form-group">
-            <label>Token Ujian (Kosongkan jika tanpa token)</label>
-            <input type="text" id="mdlExToken" class="form-control" value="${escapeHtml(ex.Token || '')}">
-          </div>
-          <div class="form-group">
             <label>Batas Maksimal Percobaan Siswa</label>
             <input type="number" id="mdlExAttempts" class="form-control" value="${ex.MaxAttempts || 1}" min="1">
           </div>
@@ -5429,7 +5215,7 @@
         SelectionMethod: document.getElementById('mdlExMethod').value,
         QuestionCount: parseInt(document.getElementById('mdlExCount').value, 10) || 20,
         SelectedQuestionIDs: selectedManualQs,
-        Token: document.getElementById('mdlExToken').value.trim(),
+        Token: getActiveGlobalTokenForExam(),
         MaxAttempts: parseInt(document.getElementById('mdlExAttempts').value, 10) || 1,
         MaxCheatViolations: parseInt(document.getElementById('mdlExMaxCheat').value, 10) || 0,
         MinSubmitMinutes: parseInt(document.getElementById('mdlExMinSubmit').value, 10) || 0,
@@ -5486,111 +5272,6 @@
 
       renderExamResultsReportView(res);
       renderItemAnalysisView(res);
-    }
-
-    // Ambil satu hasil terbaik untuk setiap siswa.
-    // Riwayat percobaan tetap tersimpan di database; hanya rekap tampil/unduh yang diringkas.
-    function getBestAttemptPerStudent(results) {
-      const bestByStudent = new Map();
-      (Array.isArray(results) ? results : []).forEach(r => {
-        const studentKey = String(r.StudentID || r.NIS || `${r.StudentName || ''}|${r.ClassName || ''}`).trim().toLowerCase();
-        if (!studentKey) return;
-        const old = bestByStudent.get(studentKey);
-        const score = Number(r.FinalGrade) || 0;
-        const oldScore = old ? (Number(old.FinalGrade) || 0) : -Infinity;
-        const submitTime = String(r.SubmitTime || '');
-        const oldSubmitTime = old ? String(old.SubmitTime || '') : '';
-        if (!old || score > oldScore || (score === oldScore && submitTime > oldSubmitTime)) {
-          bestByStudent.set(studentKey, r);
-        }
-      });
-
-      return Array.from(bestByStudent.values()).sort((a, b) => {
-        const byName = String(a.StudentName || '').localeCompare(String(b.StudentName || ''), 'id', { sensitivity: 'base' });
-        if (byName !== 0) return byName;
-        return String(a.NIS || '').localeCompare(String(b.NIS || ''), 'id', { numeric: true, sensitivity: 'base' });
-      });
-    }
-
-    function getFilteredReportRows() {
-      const data = STATE.currentReportData;
-      if (!data) return [];
-      const rows = data.bestParticipantResults || (data.bestParticipantResults = getBestAttemptPerStudent(data.participantResults || []));
-      const filterEl = document.getElementById('reportClassFilter');
-      const selectedClass = filterEl ? filterEl.value : '';
-      return rows.filter(r => !selectedClass || String(r.ClassName || '') === selectedClass)
-        .sort((a, b) => String(a.StudentName || '').localeCompare(String(b.StudentName || ''), 'id', { sensitivity: 'base' }));
-    }
-
-    function populateReportClassFilter(data) {
-      const filterEl = document.getElementById('reportClassFilter');
-      if (!filterEl) return;
-      const oldValue = filterEl.value;
-      const rows = data.bestParticipantResults || [];
-      const classNames = Array.from(new Set(rows.map(r => String(r.ClassName || '').trim()).filter(Boolean)))
-        .sort((a, b) => a.localeCompare(b, 'id', { numeric: true, sensitivity: 'base' }));
-      filterEl.innerHTML = '<option value="">Semua Kelas</option>' + classNames
-        .map(name => `<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`).join('');
-      if (classNames.includes(oldValue)) filterEl.value = oldValue;
-      else filterEl.value = '';
-    }
-
-    function applyReportClassFilter() {
-      const data = STATE.currentReportData;
-      if (!data) return;
-      const rows = getFilteredReportRows();
-      const count = rows.length;
-      const grades = rows.map(r => Number(r.FinalGrade) || 0);
-      const average = count ? grades.reduce((sum, value) => sum + value, 0) / count : 0;
-      const highest = count ? Math.max(...grades) : 0;
-      const lowest = count ? Math.min(...grades) : 0;
-      const passed = rows.filter(r => String(r.IsPassed || '').toUpperCase() === 'TUNTAS').length;
-      const failed = count - passed;
-      const passPercentage = count ? (passed / count) * 100 : 0;
-
-      document.getElementById('repTotalParticipants').textContent = count;
-      document.getElementById('repAvgGrade').textContent = average.toFixed(2);
-      document.getElementById('repMaxMinGrade').textContent = `${highest.toFixed(2)} / ${lowest.toFixed(2)}`;
-      document.getElementById('repPassRate').textContent = `${passPercentage.toFixed(1)}%`;
-      document.getElementById('repPassDetailText').textContent = `Tuntas: ${passed} | Belum: ${failed}`;
-
-      const info = document.getElementById('reportRowsInfo');
-      const filterEl = document.getElementById('reportClassFilter');
-      if (info) info.textContent = `${count} siswa (nilai terbaik, nama A–Z)`;
-      const tbody = document.getElementById('resultsReportTableBody');
-      if (!count) {
-        tbody.innerHTML = '<tr><td colspan="11" style="text-align:center; padding:20px; color:var(--text-muted);">Tidak ada hasil ujian untuk kelas yang dipilih.</td></tr>';
-      } else {
-        tbody.innerHTML = rows.map((r, idx) => `
-          <tr>
-            <td><strong>${idx + 1}</strong></td>
-            <td>${escapeHtml(r.NIS || '')}</td>
-            <td><strong>${escapeHtml(r.StudentName || '')}</strong></td>
-            <td>${escapeHtml(r.ClassName || '')}</td>
-            <td style="color:var(--success); font-weight:700;">${Number(r.CorrectCount) || 0}</td>
-            <td style="color:var(--danger); font-weight:700;">${Number(r.WrongCount) || 0}</td>
-            <td>${Number(r.UnansweredCount) || 0}</td>
-            <td>${Number(r.TotalScoreObtained) || 0} / ${Number(r.TotalMaxScore) || 0}</td>
-            <td class="final-grade-print"><strong>${Number(r.FinalGrade || 0).toFixed(2)}</strong></td>
-            <td>
-              <span class="badge ${String(r.IsPassed || '').toUpperCase() === 'TUNTAS' ? 'badge-green' : 'badge-red'}">${escapeHtml(r.IsPassed || '-')}</span>
-            </td>
-            <td class="no-print">
-              <button class="btn btn-outline btn-sm" onclick="openParticipantDetailModal('${String(r.ParticipantID || '').replace(/'/g, '')}')">
-                <i class="fa-solid fa-eye"></i> Detail Jawaban
-              </button>
-            </td>
-          </tr>
-        `).join('');
-      }
-
-      // Cantumkan kelas yang dipilih pada kop laporan cetak.
-      const ex = data.exam || {};
-      const titleEl = document.getElementById('printExamTitleResults');
-      if (titleEl) {
-        const classLabel = filterEl && filterEl.value ? ` | KELAS: ${filterEl.value}` : ' | SEMUA KELAS';
-        titleEl.textContent = `LAPORAN HASIL UJIAN: ${ex.ExamTitle || ''} | MATA PELAJARAN: ${ex.SubjectName || ''} | KKM: ${ex.KKM || 0}${classLabel}`;
-      }
     }
 
     function renderExamResultsReportView(data) {
@@ -5745,43 +5426,60 @@
       `).join('');
     }
 
-    function exportResultsToExcel() {
+    async function exportResultsToExcel() {
       if (!STATE.currentReportData || !STATE.currentReportData.participantResults) {
         showToast('Tampilkan laporan ujian terlebih dahulu sebelum mengekspor ke Excel.', 'warning');
         return;
       }
+      const startMap = {};
+      try {
+        const exId = STATE.currentReportData.exam ? STATE.currentReportData.exam.ExamID : '';
+        if (exId) {
+          const mRes = await callBackend('getExamMonitoringData', [STATE.token, exId], 'Menghitung durasi pengerjaan siswa...');
+          if (mRes && mRes.success && Array.isArray(mRes.monitoring)) {
+            mRes.monitoring.forEach(m => { startMap[m.ParticipantID] = m.StartTime || ''; });
+          }
+        }
+      } catch (e) {}
+
+      const calcDurMin = (st, en) => {
+        if (!st || !en) return 0;
+        const d1 = new Date(String(st).replace(' ', 'T'));
+        const d2 = new Date(String(en).replace(' ', 'T'));
+        if (isNaN(d1.getTime()) || isNaN(d2.getTime()) || d2 < d1) return 0;
+        return Math.round(((d2.getTime() - d1.getTime()) / 60000) * 10) / 10;
+      };
+
       const reportRows = getFilteredReportRows();
-      if (!reportRows.length) {
-        showToast('Tidak ada nilai untuk kelas yang dipilih.', 'warning');
-        return;
-      }
-      const rows = reportRows.map((r, i) => ({
-        No: i + 1,
-        NIS: r.NIS,
-        Nama_Siswa: r.StudentName,
-        Kelas: r.ClassName,
-        Jumlah_Benar: r.CorrectCount,
-        Jumlah_Salah: r.WrongCount,
-        Tidak_Dijawab: r.UnansweredCount,
-        Skor_Perolehan: r.TotalScoreObtained,
-        Skor_Maksimal: r.TotalMaxScore,
-        Nilai_Akhir_Tertinggi: r.FinalGrade,
-        Status_Ketuntasan: r.IsPassed,
-        Waktu_Percobaan_Terpilih: r.SubmitTime,
-        ParticipantID_Detail: r.ParticipantID
-      }));
+      if (!reportRows.length) { showToast('Tidak ada nilai untuk kelas yang dipilih.', 'warning'); return; }
+      const rows = reportRows.map((r, i) => {
+        const stTime = r.StartTime || startMap[r.ParticipantID] || '';
+        const subTime = r.SubmitTime || '';
+        return {
+          Peringkat: i + 1,
+          NIS: r.NIS,
+          Nama_Siswa: r.StudentName,
+          Kelas: r.ClassName,
+          Jumlah_Benar: r.CorrectCount,
+          Jumlah_Salah: r.WrongCount,
+          Tidak_Dijawab: r.UnansweredCount,
+          Skor_Perolehan: r.TotalScoreObtained,
+          Skor_Maksimal: r.TotalMaxScore,
+          Nilai_Akhir: r.FinalGrade,
+          Status_Ketuntasan: r.IsPassed,
+          Waktu_Mulai: stTime || '-',
+          Waktu_Selesai: subTime || '-',
+          Durasi_Pengerjaan_Menit: calcDurMin(stTime, subTime)
+        };
+      });
       const ws = XLSX.utils.json_to_sheet(rows);
-      ws['!cols'] = [
-        { wch: 6 }, { wch: 14 }, { wch: 30 }, { wch: 14 }, { wch: 13 }, { wch: 13 },
-        { wch: 13 }, { wch: 16 }, { wch: 15 }, { wch: 19 }, { wch: 18 }, { wch: 23 }, { wch: 24 }
-      ];
       const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, 'Nilai_Tertinggi');
+      XLSX.utils.book_append_sheet(wb, ws, 'Hasil_Ujian');
       const examTitle = String(STATE.currentReportData.exam.ExamTitle || 'Ujian').replace(/[^a-z0-9_-]+/gi, '_');
       const classFilter = document.getElementById('reportClassFilter')?.value || 'Semua_Kelas';
       const safeClass = classFilter.replace(/[^a-z0-9_-]+/gi, '_');
-      XLSX.writeFile(wb, `Nilai_Tertinggi_${examTitle}_${safeClass}.xlsx`);
-      showToast(`Berhasil menyiapkan ${reportRows.length} nilai siswa (nilai tertinggi, urutan A–Z).`, 'success');
+      XLSX.writeFile(wb, 'Nilai_Tertinggi_' + examTitle + '_' + safeClass + '.xlsx');
+      showToast('Berhasil menyiapkan ' + reportRows.length + ' nilai siswa (nilai terbaik, urutan A–Z).', 'success');
     }
 
     function exportItemAnalysisToExcel() {
@@ -6024,12 +5722,17 @@
       document.getElementById('runnerStudentIdentity').textContent = `Peserta: ${res.student.FullName} (${res.student.NIS} - ${res.student.ClassName})`;
 
       _cheatCount = 0;
-      _cheatListenerActive = true;
-      document.body.classList.add('exam-focus-mode');
-      document.body.classList.remove('privacy-blur');
+      const isSecurityOn = (parseV51Config().sec !== 0);
       const cheatBadge = document.getElementById('cheatWarningBadge');
       if (cheatBadge) cheatBadge.classList.add('hidden');
-      activateExamSecurityV5();
+      if (isSecurityOn) {
+        _cheatListenerActive = true;
+        document.body.classList.add('exam-focus-mode');
+        document.body.classList.remove('privacy-blur');
+        activateExamSecurityV5();
+      } else {
+        deactivateExamSecurityV5();
+      }
 
       startExamCountdownTimer();
       renderCurrentExamQuestion();
@@ -6487,7 +6190,12 @@
         return;
       }
 
-      showToast(`PERINGATAN KECURANGAN (#${_cheatCount}${maxCheat > 0 ? '/' + maxCheat : ''}): Anda terdeteksi ${reason.replace(/_/g, ' ')}! Aktivitas ini dicatat ke Admin.`, 'error');
+      const _cheatMsg = `PERINGATAN PELANGGARAN (#${_cheatCount}${maxCheat > 0 ? '/' + maxCheat : ''}): Terdeteksi ${reason.replace(/_/g, ' ')}! Aktivitas ini dicatat ke Admin.`;
+      showCheatAlertToast(_cheatMsg);
+      showToast(_cheatMsg, 'error');
+      if (document.hidden || !document.hasFocus()) {
+        _pendingCheatToastMsg = _cheatMsg;
+      }
     }
 
     const _isMobileDevice = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
@@ -6565,6 +6273,7 @@
         handleExamCheatEvent('PINDAH_TAB_ATAU_MINIMIZE');
       } else {
         document.body.classList.remove('privacy-blur');
+        flushPendingCheatToast();
       }
     });
 
@@ -6574,8 +6283,30 @@
       handleExamCheatEvent('KELUAR_JENDELA_UJIAN');
     });
 
+    let _cheatAlertTimer = null;
+    let _pendingCheatToastMsg = '';
+    function showCheatAlertToast(msg) {
+      const el = document.getElementById('cheatAlertToast');
+      if (!el) return;
+      el.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i> ' + escapeHtml(msg);
+      el.classList.add('show');
+      if (_cheatAlertTimer) clearTimeout(_cheatAlertTimer);
+      _cheatAlertTimer = setTimeout(() => { el.classList.remove('show'); }, 5000);
+    }
+    function flushPendingCheatToast() {
+      if (_pendingCheatToastMsg && _cheatListenerActive) {
+        const m = _pendingCheatToastMsg;
+        _pendingCheatToastMsg = '';
+        showCheatAlertToast(m);
+        showToast(m, 'error');
+      }
+    }
+
     window.addEventListener('focus', () => {
-      if (_cheatListenerActive) document.body.classList.remove('privacy-blur');
+      if (_cheatListenerActive) {
+        document.body.classList.remove('privacy-blur');
+        flushPendingCheatToast();
+      }
     });
 
     window.addEventListener('resize', () => {
@@ -6648,19 +6379,255 @@
     });
 
     /* --- MONITORING UJIAN & RESET LOGIN (ADMIN) --- */
+    /* ================= v5.1 ZERO-SQL CONFIG (TERSIMPAN OTOMATIS DI SETTINGS) ================= */
+    const V51_MARKER = '||V51:';
+
+    function getCleanSchoolCity() {
+      const raw = String((STATE.settings && STATE.settings.SCHOOL_CITY) || '');
+      const idx = raw.indexOf(V51_MARKER);
+      return idx >= 0 ? raw.substring(0, idx).trim() : raw.trim();
+    }
+
+    function parseV51Config() {
+      const def = { sec: 1, tok: 0, t: '', tokAt: 0, rooms: [], proctors: {} };
+      const raw = String((STATE.settings && STATE.settings.SCHOOL_CITY) || '');
+      const idx = raw.indexOf(V51_MARKER);
+      if (idx < 0) return def;
+      try {
+        const parsed = JSON.parse(raw.substring(idx + V51_MARKER.length));
+        return Object.assign(def, parsed || {});
+      } catch (e) {
+        return def;
+      }
+    }
+
+    function encodeSchoolCityWithV51(cleanCity, cfgObj) {
+      return String(cleanCity || '').trim() + V51_MARKER + JSON.stringify(cfgObj || {});
+    }
+
+    async function persistV51Config(cfgObj, loadingText) {
+      const encoded = encodeSchoolCityWithV51(getCleanSchoolCity(), cfgObj);
+      const res = await callBackend('saveSchoolSettings', [STATE.token, { SCHOOL_CITY: encoded }], loadingText || null);
+      if (res && res.success && res.settings) {
+        STATE.settings = res.settings;
+      }
+      return res;
+    }
+
+    function getCurrentProctorInfo() {
+      if (!STATE.session || STATE.session.Role !== 'GURU') return null;
+      const uname = String(STATE.session.Username || '').toLowerCase();
+      if (!uname || uname === 'admin') return null;
+      const cfg = parseV51Config();
+      if (cfg.proctors && cfg.proctors[uname]) return cfg.proctors[uname];
+      return null;
+    }
+
+    function getActiveGlobalTokenForExam() {
+      const cfg = parseV51Config();
+      if (!cfg.tok || !cfg.t) return '';
+      try { return atob(cfg.t); } catch (e) { return ''; }
+    }
+
+    function generateRandomTokenCodeV51(len) {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let out = '';
+      for (let i = 0; i < (len || 6); i++) {
+        out += chars.charAt(Math.floor(Math.random() * chars.length));
+      }
+      return out;
+    }
+
+    async function syncTokenToAllActiveExams(newTokenStr) {
+      const activeExams = (STATE.master.exams || []).filter(e => e.Status === 'Aktif');
+      for (let i = 0; i < activeExams.length; i++) {
+        const ex = activeExams[i];
+        const payload = {
+          ExamID: ex.ExamID,
+          ExamTitle: ex.ExamTitle,
+          SubjectID: ex.SubjectID,
+          ClassIDs: String(ex.ClassIDs || '').split(',').map(x => x.trim()).filter(Boolean),
+          ExamDate: ex.ExamDate,
+          StartTime: ex.StartTime,
+          EndTime: ex.EndTime,
+          DurationMinutes: parseInt(ex.DurationMinutes, 10) || 60,
+          MinSubmitMinutes: parseInt(ex.MinSubmitMinutes, 10) || 0,
+          BankID: ex.BankID,
+          SelectionMethod: ex.SelectionMethod || 'RANDOM',
+          QuestionCount: parseInt(ex.QuestionCount, 10) || 20,
+          SelectedQuestionIDs: [],
+          Token: newTokenStr,
+          MaxAttempts: parseInt(ex.MaxAttempts, 10) || 1,
+          MaxCheatViolations: parseInt(ex.MaxCheatViolations, 10) || 0,
+          KKM: parseFloat(ex.KKM) || 75,
+          MaxNonEssayScore: parseFloat(ex.MaxNonEssayScore) || 100,
+          RandomizeQuestions: String(ex.RandomizeQuestions).toUpperCase() === 'TRUE',
+          RandomizeOptions: String(ex.RandomizeOptions).toUpperCase() === 'TRUE',
+          ShowScore: String(ex.ShowScore).toUpperCase() === 'TRUE',
+          ShowDiscussion: String(ex.ShowDiscussion).toUpperCase() === 'TRUE',
+          Status: ex.Status
+        };
+        await callBackend('saveExam', [STATE.token, payload], null).catch(() => {});
+        ex.Token = newTokenStr;
+      }
+    }
+
+    let _tokenCountdownTimer = null;
+
+    function applyTokenStatusUI() {
+      const cfg = parseV51Config();
+      const isOn = Boolean(cfg.tok);
+      const curTok = getActiveGlobalTokenForExam();
+      const badge = document.getElementById('monTokenStatusBadge');
+      const codeEl = document.getElementById('monTokenCodeDisplay');
+      const cdEl = document.getElementById('monTokenCountdownText');
+      const btnTog = document.getElementById('btnToggleTokenActive');
+      const btnRot = document.getElementById('btnRotateTokenNow');
+      if (badge) {
+        badge.textContent = isOn ? 'AKTIF (ROTASI 5 MENIT)' : 'NONAKTIF';
+        badge.className = 'badge ' + (isOn ? 'badge-green' : 'badge-gray');
+      }
+      if (codeEl) codeEl.textContent = isOn ? (curTok || '------') : 'OFF';
+      if (btnTog) {
+        btnTog.innerHTML = isOn
+          ? '<i class="fa-solid fa-power-off"></i> Nonaktifkan Token'
+          : '<i class="fa-solid fa-power-off"></i> Aktifkan Token';
+        btnTog.className = 'btn btn-sm ' + (isOn ? 'btn-danger' : 'btn-primary');
+      }
+      if (btnRot) btnRot.classList.toggle('hidden', !isOn);
+
+      if (_tokenCountdownTimer) { clearInterval(_tokenCountdownTimer); _tokenCountdownTimer = null; }
+      if (isOn) {
+        const tick = () => {
+          const elapsed = Math.floor((Date.now() - (cfg.tokAt || 0)) / 1000);
+          const rem = Math.max(0, 300 - elapsed);
+          const m = String(Math.floor(rem / 60)).padStart(2, '0');
+          const s = String(rem % 60).padStart(2, '0');
+          if (cdEl) cdEl.innerHTML = 'Token otomatis berganti dalam <strong>' + m + ':' + s + '</strong>';
+          if (rem <= 0 && !document.getElementById('tabMonitoring').classList.contains('hidden')) {
+            clearInterval(_tokenCountdownTimer);
+            _tokenCountdownTimer = null;
+            if (!getCurrentProctorInfo() && STATE.session && STATE.session.IsAdmin !== false) {
+              handleForceRotateToken(true);
+            } else {
+              callBackend('getPublicSettings', [], null).then(st => {
+                if (st) { STATE.settings = st; applyTokenStatusUI(); }
+              }).catch(() => {});
+            }
+          }
+        };
+        tick();
+        _tokenCountdownTimer = setInterval(tick, 1000);
+      } else {
+        if (cdEl) cdEl.textContent = 'Token tidak aktif (siswa langsung masuk ujian tanpa token)';
+      }
+    }
+
+    async function handleToggleGlobalToken() {
+      const cfg = parseV51Config();
+      const nextOn = !Boolean(cfg.tok);
+      const newTok = nextOn ? generateRandomTokenCodeV51(6) : '';
+      cfg.tok = nextOn ? 1 : 0;
+      cfg.t = newTok ? btoa(newTok) : '';
+      cfg.tokAt = nextOn ? Date.now() : 0;
+      await persistV51Config(cfg, 'Memperbarui status token...');
+      await syncTokenToAllActiveExams(newTok);
+      applyTokenStatusUI();
+      showToast(nextOn ? ('Token Ujian AKTIF: ' + newTok + ' (otomatis berganti setiap 5 menit).') : 'Token Ujian DINONAKTIFKAN.', 'success');
+    }
+
+    async function handleForceRotateToken(silent) {
+      const cfg = parseV51Config();
+      const newTok = generateRandomTokenCodeV51(6);
+      cfg.tok = 1;
+      cfg.t = btoa(newTok);
+      cfg.tokAt = Date.now();
+      await persistV51Config(cfg, silent ? null : 'Mengganti token ujian...');
+      await syncTokenToAllActiveExams(newTok);
+      applyTokenStatusUI();
+      if (!silent) showToast('Token baru berhasil dibuat: ' + newTok, 'success');
+    }
+
+    function updateSecurityStatusUI() {
+      const isOn = (parseV51Config().sec !== 0);
+      const badge = document.getElementById('monSecurityStatusBadge');
+      const btn = document.getElementById('btnToggleSecurityMode');
+      if (badge) {
+        badge.textContent = isOn ? 'AKTIF (Browser Biasa)' : 'NONAKTIF (Mode Exambro)';
+        badge.className = 'badge ' + (isOn ? 'badge-green' : 'badge-yellow');
+      }
+      if (btn) {
+        btn.innerHTML = isOn
+          ? '<i class="fa-solid fa-mobile-screen-button"></i> Nonaktifkan Keamanan (Pakai Exambro)'
+          : '<i class="fa-solid fa-shield-halved"></i> Aktifkan Keamanan Browser CBT';
+        btn.className = 'btn btn-sm ' + (isOn ? 'btn-warning' : 'btn-success');
+      }
+    }
+
+    async function handleToggleSecurityMode() {
+      const cfg = parseV51Config();
+      const nextOn = (cfg.sec === 0);
+      cfg.sec = nextOn ? 1 : 0;
+      await persistV51Config(cfg, 'Memperbarui mode keamanan...');
+      updateSecurityStatusUI();
+      showToast(nextOn ? 'Keamanan Browser CBT DIAKTIFKAN.' : 'Keamanan Browser DINONAKTIFKAN (Mode Exambro siap digunakan tanpa bentrok).', 'success');
+    }
+
     async function loadMonitoringData() {
       const examId = document.getElementById('monitoringExamSelect').value;
+      try {
+        const pubSt = await callBackend('getPublicSettings', [], null);
+        if (pubSt) STATE.settings = pubSt;
+      } catch (e) {}
+      applyTokenStatusUI();
+      updateSecurityStatusUI();
       const res = await callBackend('getExamMonitoringData', [STATE.token, examId], 'Memuat data monitoring & kecurangan...');
       if (!res || !res.success) return;
+      window._monitoringCache = res.monitoring || [];
+      renderMonitoringTableFiltered();
+    }
 
+    function renderMonitoringTableFiltered() {
       const tbody = document.getElementById('monitoringTableBody');
-      if (!res.monitoring || res.monitoring.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding:20px;">Belum ada peserta aktif pada ujian yang dipilih.</td></tr>';
+      const clsFilter = document.getElementById('monitoringClassSelect') ? document.getElementById('monitoringClassSelect').value : '';
+      const pInfo = getCurrentProctorInfo();
+      const rmFilter = (pInfo && pInfo.RoomID) ? pInfo.RoomID : (document.getElementById('monitoringRoomSelect') ? document.getElementById('monitoringRoomSelect').value : '');
+      const cfgRooms = parseV51Config().rooms || [];
+      let roomAllowedClasses = null;
+      if (rmFilter) {
+        const rmObj = cfgRooms.find(r => String(r.RoomID) === String(rmFilter));
+        if (rmObj && rmObj.ClassIDs) {
+          roomAllowedClasses = String(rmObj.ClassIDs).split(',').map(x => x.trim()).filter(Boolean);
+        }
+      }
+      const clsObj = clsFilter ? (STATE.master.classes || []).find(c => String(c.ClassID) === String(clsFilter)) : null;
+      const clsNameTarget = clsObj ? String(clsObj.ClassName) : '';
+      const clsNameToId = {};
+      (STATE.master.classes || []).forEach(c => { clsNameToId[String(c.ClassName)] = String(c.ClassID); });
+
+      const all = window._monitoringCache || [];
+      const filtered = all.map((m, origIdx) => ({ m: m, origIdx: origIdx })).filter(item => {
+        const m = item.m;
+        const mCid = m.ClassID ? String(m.ClassID) : (clsNameToId[String(m.ClassName)] || '');
+        if (clsFilter) {
+          if (mCid !== String(clsFilter) && String(m.ClassName) !== clsNameTarget) return false;
+        }
+        if (roomAllowedClasses && roomAllowedClasses.length > 0) {
+          if (!mCid || !roomAllowedClasses.includes(mCid)) return false;
+        }
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding:20px;">Belum ada peserta aktif yang sesuai filter ujian/kelas/ruang.</td></tr>';
         return;
       }
 
-      window._monitoringCache = res.monitoring;
-      tbody.innerHTML = res.monitoring.map((m, idx) => `
+      const isAdmin = Boolean(STATE.session && !pInfo && STATE.session.IsAdmin !== false);
+      tbody.innerHTML = filtered.map(item => {
+        const m = item.m;
+        const idx = item.origIdx;
+        return `
         <tr>
           <td>
             <strong>${escapeHtml(m.StudentName)}</strong>
@@ -6682,12 +6649,274 @@
             <button class="btn btn-warning btn-sm" onclick="handleResetStudentLogin('${m.StudentID}', '${escapeHtml(m.StudentName)}')">
               <i class="fa-solid fa-unlock-keyhole"></i> Reset Login
             </button>
-            ${(STATE.session && STATE.session.IsAdmin !== false) ? `<button class="btn btn-danger btn-sm" onclick="handleResetCheatViolations('${m.ParticipantID}', '${escapeHtml(m.StudentName)}')">
+            ${isAdmin ? `<button class="btn btn-danger btn-sm" onclick="handleResetCheatViolations('${m.ParticipantID}', '${escapeHtml(m.StudentName)}')">
               <i class="fa-solid fa-rotate-left"></i> Reset Pelanggaran
             </button>` : ''}
           </td>
         </tr>
+      `; }).join('');
+    }
+
+    function renderRoomsTable() {
+      const tbody = document.getElementById('roomsTableBody');
+      if (!tbody) return;
+      const rooms = parseV51Config().rooms || [];
+      if (rooms.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="4" style="text-align:center; padding:18px;">Belum ada ruang ujian. Klik Tambah Ruang Ujian untuk membuat.</td></tr>';
+        return;
+      }
+      const clsMap = {};
+      (STATE.master.classes || []).forEach(c => { clsMap[c.ClassID] = c.ClassName; });
+      tbody.innerHTML = rooms.map(r => {
+        const cNames = String(r.ClassIDs || '').split(',').map(x => x.trim()).filter(Boolean).map(id => clsMap[id] || id).join(', ');
+        return `
+          <tr>
+            <td><strong>${escapeHtml(r.RoomName)}</strong></td>
+            <td>${cNames ? `<span class="badge badge-blue">${escapeHtml(cNames)}</span>` : '<span style="color:var(--text-muted);">Semua Kelas</span>'}</td>
+            <td>${r.Capacity || 40} Peserta</td>
+            <td>
+              <button class="btn btn-outline btn-sm" onclick="openRoomModal('${r.RoomID}')"><i class="fa-solid fa-pen"></i></button>
+              <button class="btn btn-danger btn-sm" onclick="confirmDeleteRoom('${r.RoomID}', '${escapeHtml(r.RoomName)}')"><i class="fa-solid fa-trash"></i></button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function openRoomModal(roomId = '') {
+      const rooms = parseV51Config().rooms || [];
+      const r = rooms.find(x => x.RoomID === roomId) || {};
+      const selectedCls = String(r.ClassIDs || '').split(',').map(x => x.trim()).filter(Boolean);
+      const clsChecks = (STATE.master.classes || []).map(c => `
+        <label style="display:inline-flex; align-items:center; gap:6px; margin-right:14px;">
+          <input type="checkbox" name="rmClsChk" value="${c.ClassID}" ${selectedCls.includes(c.ClassID) ? 'checked' : ''}>
+          ${escapeHtml(c.ClassName)}
+        </label>
       `).join('');
+      const body = `
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Nama Ruang Ujian *</label>
+            <input type="text" id="mdlRoomName" class="form-control" value="${escapeHtml(r.RoomName || '')}" placeholder="Contoh: Ruang 01 / Lab Komputer 1" required>
+          </div>
+          <div class="form-group">
+            <label>Kapasitas Peserta</label>
+            <input type="number" id="mdlRoomCap" class="form-control" value="${r.Capacity || 40}" min="1">
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Kelas Peserta di Ruang Ini (Kosongkan = Semua Kelas)</label>
+          <div style="padding:10px; border:1px solid var(--border); border-radius:8px;">${clsChecks || 'Belum ada data kelas'}</div>
+        </div>
+      `;
+      const footer = `
+        <button class="btn btn-outline" onclick="closeUniversalModal()">Batal</button>
+        <button class="btn btn-primary" onclick="submitRoomModal('${roomId}')"><i class="fa-solid fa-check"></i> Simpan Ruang</button>
+      `;
+      openUniversalModal(roomId ? 'Edit Ruang Ujian' : 'Tambah Ruang Ujian Baru', body, footer);
+    }
+
+    async function submitRoomModal(roomId) {
+      const name = document.getElementById('mdlRoomName').value.trim();
+      if (!name) { showToast('Nama ruang wajib diisi.', 'warning'); return; }
+      const cids = Array.from(document.querySelectorAll('input[name="rmClsChk"]:checked')).map(el => el.value).join(',');
+      const cap = parseInt(document.getElementById('mdlRoomCap').value, 10) || 40;
+      const cfg = parseV51Config();
+      cfg.rooms = cfg.rooms || [];
+      if (roomId) {
+        cfg.rooms = cfg.rooms.map(r => r.RoomID === roomId ? { RoomID: roomId, RoomName: name, ClassIDs: cids, Capacity: cap } : r);
+        Object.keys(cfg.proctors || {}).forEach(u => {
+          if (cfg.proctors[u].RoomID === roomId) cfg.proctors[u].RoomName = name;
+        });
+      } else {
+        cfg.rooms.push({ RoomID: 'RM-' + Date.now(), RoomName: name, ClassIDs: cids, Capacity: cap });
+      }
+      await persistV51Config(cfg, 'Menyimpan ruang ujian...');
+      closeUniversalModal();
+      renderRoomsTable();
+      renderSupervisorsTable();
+      populateDropdownFilters();
+      showToast('Ruang ujian berhasil disimpan!', 'success');
+    }
+
+    async function confirmDeleteRoom(roomId, name) {
+      if (!confirm('Hapus ruang ujian "' + name + '"?')) return;
+      const cfg = parseV51Config();
+      cfg.rooms = (cfg.rooms || []).filter(r => r.RoomID !== roomId);
+      Object.keys(cfg.proctors || {}).forEach(u => {
+        if (cfg.proctors[u].RoomID === roomId) { cfg.proctors[u].RoomID = ''; cfg.proctors[u].RoomName = 'Semua Ruang'; }
+      });
+      await persistV51Config(cfg, 'Menghapus ruang ujian...');
+      renderRoomsTable();
+      renderSupervisorsTable();
+      populateDropdownFilters();
+      showToast('Ruang ujian berhasil dihapus.', 'success');
+    }
+
+    function renderSupervisorsTable() {
+      const tbody = document.getElementById('supervisorsTableBody');
+      if (!tbody) return;
+      const cfg = parseV51Config();
+      const sups = (STATE.master.teachers || []).filter(t => String(t.NIP || '').indexOf('PROCTOR:') === 0);
+      if (sups.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; padding:18px;">Belum ada akun Pengawas Ruang.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = sups.map(s => {
+        const pMeta = (cfg.proctors && cfg.proctors[String(s.Username || '').toLowerCase()]) || {};
+        return `
+          <tr>
+            <td><strong>${escapeHtml(s.FullName)}</strong></td>
+            <td><span class="badge badge-blue">${escapeHtml(s.Username)}</span></td>
+            <td><span class="badge badge-green">${escapeHtml(pMeta.RoomName || 'Semua Ruang')}</span></td>
+            <td>${escapeHtml(s.Phone || '-')}</td>
+            <td>
+              <button class="btn btn-outline btn-sm" onclick="openSupervisorModal('${s.TeacherID}')"><i class="fa-solid fa-pen"></i></button>
+              <button class="btn btn-danger btn-sm" onclick="confirmDeleteSupervisor('${s.TeacherID}', '${escapeHtml(s.Username)}', '${escapeHtml(s.FullName)}')"><i class="fa-solid fa-trash"></i></button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function openSupervisorModal(supId = '') {
+      const s = (STATE.master.teachers || []).find(x => x.TeacherID === supId) || {};
+      const cfg = parseV51Config();
+      const pMeta = (s.Username && cfg.proctors && cfg.proctors[String(s.Username).toLowerCase()]) || {};
+      const rmOpts = '<option value="">-- Semua Ruang --</option>' +
+        (cfg.rooms || []).map(r => `<option value="${r.RoomID}" ${String(pMeta.RoomID) === String(r.RoomID) ? 'selected' : ''}>${escapeHtml(r.RoomName)}</option>`).join('');
+      const body = `
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Nama Lengkap Pengawas *</label>
+            <input type="text" id="mdlSupName" class="form-control" value="${escapeHtml(s.FullName || '')}" required>
+          </div>
+          <div class="form-group">
+            <label>Ruang Tugas</label>
+            <select id="mdlSupRoom" class="form-control">${rmOpts}</select>
+          </div>
+          <div class="form-group">
+            <label>Username Login Pengawas *</label>
+            <input type="text" id="mdlSupUser" class="form-control" value="${escapeHtml(s.Username || '')}" required>
+          </div>
+          <div class="form-group">
+            <label>Password ${supId ? '(Kosongkan jika tetap)' : '*'}</label>
+            <input type="password" id="mdlSupPass" class="form-control" placeholder="${supId ? 'Biarkan kosong jika tidak diubah' : 'Masukkan password'}">
+          </div>
+          <div class="form-group">
+            <label>No. HP / WhatsApp</label>
+            <input type="text" id="mdlSupPhone" class="form-control" value="${escapeHtml(s.Phone || '')}">
+          </div>
+        </div>
+        <div style="font-size:12px; color:var(--text-muted); background:#f8fafc; padding:10px; border-radius:8px;">
+          * Akun Pengawas Ruang hanya dapat mengakses menu <strong>Monitoring &amp; Reset Login</strong> (termasuk melihat Token aktif).
+        </div>
+      `;
+      const footer = `
+        <button class="btn btn-outline" onclick="closeUniversalModal()">Batal</button>
+        <button class="btn btn-success" onclick="submitSupervisorModal('${supId}', '${escapeHtml(s.Username || '')}')"><i class="fa-solid fa-check"></i> Simpan Pengawas</button>
+      `;
+      openUniversalModal(supId ? 'Edit Pengawas Ruang' : 'Tambah Pengawas Ruang Baru', body, footer);
+    }
+
+    async function submitSupervisorModal(supId, oldUsername) {
+      const name = document.getElementById('mdlSupName').value.trim();
+      const user = document.getElementById('mdlSupUser').value.trim();
+      const pass = document.getElementById('mdlSupPass').value.trim();
+      const roomId = document.getElementById('mdlSupRoom').value;
+      const phone = document.getElementById('mdlSupPhone').value.trim();
+      if (!name || !user) { showToast('Nama pengawas dan username wajib diisi.', 'warning'); return; }
+      if (!supId && !pass) { showToast('Password wajib diisi untuk pengawas baru.', 'warning'); return; }
+
+      const res = await callBackend('saveTeacher', [STATE.token, {
+        TeacherID: supId,
+        FullName: name,
+        NIP: 'PROCTOR:' + roomId,
+        Username: user,
+        Password: pass,
+        Phone: phone,
+        SubjectIDs: 'ALL'
+      }], 'Menyimpan akun pengawas ruang...');
+
+      if (!res || !res.success) {
+        showToast((res && res.message) ? res.message : 'Gagal menyimpan pengawas.', 'error');
+        return;
+      }
+
+      const cfg = parseV51Config();
+      cfg.proctors = cfg.proctors || {};
+      if (oldUsername && oldUsername.toLowerCase() !== user.toLowerCase()) {
+        delete cfg.proctors[oldUsername.toLowerCase()];
+      }
+      const rmObj = (cfg.rooms || []).find(r => String(r.RoomID) === String(roomId));
+      cfg.proctors[user.toLowerCase()] = { RoomID: roomId, RoomName: rmObj ? rmObj.RoomName : 'Semua Ruang' };
+      await persistV51Config(cfg, null);
+
+      closeUniversalModal();
+      showToast('Akun Pengawas Ruang berhasil disimpan!', 'success');
+      refreshTeacherData();
+    }
+
+    async function confirmDeleteSupervisor(supId, username, name) {
+      if (!confirm('Hapus akun pengawas ruang "' + name + '"?')) return;
+      const res = await callBackend('deleteTeacher', [STATE.token, supId], 'Menghapus pengawas ruang...');
+      if (res && res.success) {
+        const cfg = parseV51Config();
+        if (cfg.proctors && username) delete cfg.proctors[username.toLowerCase()];
+        await persistV51Config(cfg, null);
+        showToast('Akun pengawas ruang berhasil dihapus.', 'success');
+        refreshTeacherData();
+      }
+    }
+
+    async function exportQuestionsToWord() {
+      const list = STATE.questionsList || [];
+      if (list.length === 0) {
+        showToast('Tidak ada butir soal pada daftar saat ini untuk diekspor.', 'warning');
+        return;
+      }
+      const escXml = s => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      const stripHtml = s => String(s || '').replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, '').trim();
+      const mkP = (txt, bold) => '<w:p><w:r>' + (bold ? '<w:rPr><w:b/></w:rPr>' : '') + '<w:t xml:space="preserve">' + escXml(txt) + '</w:t></w:r></w:p>';
+      const s = STATE.settings || {};
+      let body = mkP('EKSPOR BANK SOAL — ' + (s.SCHOOL_NAME || 'CBT PRO'), true);
+      body += mkP('Total Soal Diekspor: ' + list.length + ' Butir', false);
+      body += mkP('================================================================================', false);
+      list.forEach((q, idx) => {
+        body += mkP('[SOAL]', true);
+        body += mkP('NO: ' + (idx + 1), false);
+        body += mkP('JENIS: ' + (q.QuestionType || 'PG'), false);
+        body += mkP('BOBOT: ' + (q.Weight || 1), false);
+        body += mkP('KESULITAN: ' + (q.Difficulty || 'Sedang'), false);
+        body += mkP('SOAL: ' + stripHtml(q.QuestionText), true);
+        const opts = q.Options || [];
+        if (q.QuestionType === 'MENJODOHKAN') {
+          opts.forEach((o, oi) => { body += mkP('PASANGAN_' + (oi + 1) + ': ' + stripHtml(o.OptionText) + ' => ' + stripHtml(o.PairText), false); });
+        } else if (q.QuestionType === 'BENAR_SALAH') {
+          opts.forEach((o, oi) => { body += mkP('PERNYATAAN_' + (oi + 1) + ': ' + stripHtml(o.OptionText) + ' => ' + (o.PairText || (String(o.IsCorrect).toUpperCase() === 'TRUE' ? 'BENAR' : 'SALAH')), false); });
+        } else if (q.QuestionType !== 'ESSAY') {
+          opts.forEach(o => { body += mkP((o.OptionLabel || '') + '. ' + stripHtml(o.OptionText), false); });
+          const kStr = typeof q.AnswerKey === 'object' ? JSON.stringify(q.AnswerKey) : String(q.AnswerKey || '');
+          body += mkP('KUNCI: ' + kStr, true);
+        }
+        if (q.Discussion) body += mkP('PEMBAHASAN: ' + stripHtml(q.Discussion), false);
+        body += mkP('', false);
+      });
+      const xh = '\x3c?xml version="1.0" encoding="UTF-8"?\x3e';
+      const xhs = '\x3c?xml version="1.0" encoding="UTF-8" standalone="yes"?\x3e';
+      const ct = xh + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>';
+      const rl = xh + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>';
+      const doc = xhs + '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>' + body + '</w:body></w:document>';
+      const zip = new JSZip();
+      zip.file('[Content_Types].xml', ct);
+      zip.file('_rels/.rels', rl);
+      zip.file('word/document.xml', doc);
+      const blob = await zip.generateAsync({ type: 'blob', mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'Ekspor_Soal_CBT_Pro.docx';
+      document.body.appendChild(a); a.click(); a.remove();
+      showToast('Berhasil mengekspor ' + list.length + ' soal ke format Word (.docx)!', 'success');
     }
 
     async function clearAllLoginHistory() {
@@ -6880,7 +7109,8 @@
       const procName = document.getElementById('baProctorName').value.trim() || '( ________________________ )';
       const notes = document.getElementById('baNotes').value.trim() || '-';
       const showSign = document.getElementById('printIncludePrincipalSign') ? document.getElementById('printIncludePrincipalSign').checked : true;
-      const cityPrefix = s.SCHOOL_CITY ? (escapeHtml(s.SCHOOL_CITY) + ', ') : '';
+      const cleanCity = getCleanSchoolCity();
+      const cityPrefix = cleanCity ? (escapeHtml(cleanCity) + ', ') : '';
 
       document.getElementById('printArea').innerHTML = `
         ${renderDocumentLetterheadHtml('BERITA ACARA PELAKSANAAN UJIAN BERBASIS KOMPUTER')}
@@ -6987,70 +7217,6 @@
       `;
       document.getElementById('printPreviewWrapper').classList.remove('hidden');
     }
-
-    async function generatePrintGradePreview() {
-      const subjectId = document.getElementById('printGradeSubjectSelect')?.value || '';
-      const classId = document.getElementById('printGradeClassSelect')?.value || '';
-      if (!subjectId) { showToast('Pilih mata pelajaran terlebih dahulu.', 'warning'); return; }
-      if (!classId) { showToast('Pilih kelas terlebih dahulu.', 'warning'); return; }
-
-      const subject = (STATE.master.subjects || []).find(x => String(x.SubjectID) === String(subjectId));
-      const classItem = (STATE.master.classes || []).find(x => String(x.ClassID) === String(classId));
-      const res = await callBackend('getPrintGradeReport', [STATE.token, subjectId, classId], 'Mengambil nilai terbaik siswa...');
-      if (!res || !res.success) {
-        showToast((res && res.message) ? res.message : 'Gagal mengambil data nilai.', 'error');
-        return;
-      }
-
-      const rows = (res.rows || []).slice().sort((a, b) =>
-        String(a.StudentName || '').localeCompare(String(b.StudentName || ''), 'id', { sensitivity: 'base' })
-      );
-      if (!rows.length) { showToast('Tidak ditemukan data siswa pada kelas yang dipilih.', 'warning'); return; }
-
-      const school = STATE.settings || {};
-      const rowsHtml = rows.map((r, idx) => {
-        const grade = r.FinalGrade === null || r.FinalGrade === undefined || r.FinalGrade === '' ? '-' : Number(r.FinalGrade).toFixed(2);
-        const note = r.Keterangan || 'BELUM MENGERJAKAN';
-        return `<tr>
-          <td style="border:1px solid #000;padding:6px;text-align:center;width:34px;">${idx + 1}</td>
-          <td style="border:1px solid #000;padding:6px;width:80px;">${escapeHtml(r.NIS || '-')}</td>
-          <td style="border:1px solid #000;padding:6px;width:100px;">${escapeHtml(r.NISN || '-')}</td>
-          <td style="border:1px solid #000;padding:6px;">${escapeHtml(r.StudentName || '-')}</td>
-          <td style="border:1px solid #000;padding:6px;text-align:center;width:65px;font-weight:700;">${grade}</td>
-          <td style="border:1px solid #000;padding:6px;text-align:center;width:112px;">${escapeHtml(note)}</td>
-        </tr>`;
-      }).join('');
-
-      document.getElementById('printArea').innerHTML = `
-        ${renderDocumentLetterheadHtml('DAFTAR NILAI SISWA')}
-        <div style="font-size:11.5px;margin:8px 0 12px;line-height:1.7;">
-          <div><strong>Mata Pelajaran:</strong> ${escapeHtml(subject ? subject.SubjectName : '')}</div>
-          <div><strong>Kelas:</strong> ${escapeHtml(classItem ? classItem.ClassName : '')}</div>
-          <div><strong>Tahun Pelajaran:</strong> ${escapeHtml(school.ACADEMIC_YEAR || '-')} &nbsp; <strong>Semester:</strong> ${escapeHtml(school.SEMESTER || '-')}</div>
-        </div>
-        <table style="width:100%;border-collapse:collapse;font-size:10.5px;line-height:1.35;">
-          <thead><tr style="background:#e2e8f0;">
-            <th style="border:1px solid #000;padding:7px;width:34px;">No</th>
-            <th style="border:1px solid #000;padding:7px;text-align:left;">NIS</th>
-            <th style="border:1px solid #000;padding:7px;text-align:left;">NISN</th>
-            <th style="border:1px solid #000;padding:7px;text-align:left;">Nama Siswa</th>
-            <th style="border:1px solid #000;padding:7px;width:65px;">Nilai</th>
-            <th style="border:1px solid #000;padding:7px;width:112px;">Keterangan</th>
-          </tr></thead>
-          <tbody>${rowsHtml}</tbody>
-        </table>
-        <p style="font-size:9.5px;margin-top:7px;">Nilai yang ditampilkan merupakan nilai tertinggi dari hasil ujian/remedial pada mata pelajaran yang dipilih. Siswa yang belum mengikuti ujian ditandai BELUM MENGERJAKAN.</p>
-        <div style="display:flex;justify-content:flex-end;margin-top:24px;font-size:10.5px;page-break-inside:avoid;">
-          <div style="text-align:center;width:220px;">
-            <div>${escapeHtml(school.SCHOOL_CITY || '')}${school.SCHOOL_CITY ? ', ' : ''}${new Date().toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'})}</div>
-            <div>Guru Mata Pelajaran,</div><div style="height:48px;"></div>
-            <div><strong>${escapeHtml(STATE.session ? STATE.session.FullName : '-')}</strong></div>
-            <div>NIP. ${escapeHtml(STATE.session ? (STATE.session.NIP || '-') : '-')}</div>
-          </div>
-        </div>`;
-      document.getElementById('printPreviewWrapper').classList.remove('hidden');
-    }
-
 
     /* --- PREVIEW SOAL REALTIME DI MODAL EDITOR --- */
     function updateRealtimeQuestionPreview() {
@@ -7440,8 +7606,578 @@
       document.getElementById('teacherAppView').classList.remove('hidden');
     }
 
-  </script>
-  <script>
+  
+
+function applyToastTheme(toast) {
+      if (!toast) return;
+      const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+      const kind = ['success', 'error', 'warning', 'info'].find(x => toast.classList.contains(x)) || 'info';
+      const darkColors = {
+        success: '#34d399', error: '#fb7185', warning: '#fbbf24', info: '#38bdf8'
+      };
+      const lightColors = {
+        success: '#16a34a', error: '#dc2626', warning: '#d97706', info: '#1d4ed8'
+      };
+      const accent = (isDark ? darkColors : lightColors)[kind];
+
+      toast.style.setProperty('background', isDark ? '#111c2e' : '#ffffff', 'important');
+      toast.style.setProperty('background-image', isDark ? 'linear-gradient(145deg, #17263d, #0d1728)' : 'none', 'important');
+      toast.style.setProperty('color', isDark ? '#f1f5f9' : '#0f172a', 'important');
+      toast.style.setProperty('border', `1px solid ${isDark ? '#334761' : '#e2e8f0'}`, 'important');
+      toast.style.setProperty('border-left', `5px solid ${accent}`, 'important');
+      toast.style.setProperty('box-shadow', isDark ? '0 18px 48px rgba(0,0,0,.52)' : '0 12px 30px rgba(15,23,42,.16)', 'important');
+
+      toast.querySelectorAll('div, span, p, strong').forEach(el => {
+        el.style.setProperty('color', isDark ? '#f1f5f9' : '#0f172a', 'important');
+      });
+      const icon = toast.querySelector('i');
+      if (icon) icon.style.setProperty('color', accent, 'important');
+    }
+
+
+function closeStudentResultModal() {
+      if (_studentResultModalTimer) {
+        clearTimeout(_studentResultModalTimer);
+        _studentResultModalTimer = null;
+      }
+      const overlay = document.getElementById('studentExamResultOverlay');
+      if (!overlay) return;
+      overlay.style.opacity = '0';
+      overlay.style.transition = 'opacity .18s ease';
+      setTimeout(() => overlay.remove(), 190);
+    }
+
+
+function showStudentExamResultModal(result, showScore = true) {
+      closeStudentResultModal();
+      const rawGrade = result && result.FinalGrade;
+      const numericGrade = Number(rawGrade);
+      const hasGrade = showScore && rawGrade !== null && rawGrade !== undefined && rawGrade !== '' && Number.isFinite(numericGrade);
+      const passedText = String((result && result.IsPassed) || '').toUpperCase();
+      const isPassed = passedText === 'TUNTAS';
+      const isFail = hasGrade && !isPassed;
+      const gradeText = hasGrade
+        ? numericGrade.toLocaleString('id-ID', { minimumFractionDigits: 0, maximumFractionDigits: 2 })
+        : '';
+      const title = hasGrade
+        ? (isPassed ? 'Hebat! Ujian Selesai' : 'Tetap Semangat!')
+        : 'Ujian Berhasil Dikumpulkan';
+      const subtitle = hasGrade
+        ? 'Terima kasih sudah berusaha memberikan yang terbaik.'
+        : 'Jawaban Anda sudah berhasil dikumpulkan. Nilai belum ditampilkan oleh Guru.';
+      const message = hasGrade
+        ? (isPassed
+            ? 'Selamat atas pencapaianmu. Terus pertahankan semangat belajar dan prestasimu!'
+            : 'Jangan menyerah. Jadikan hasil ini sebagai penyemangat untuk belajar dan mencoba lebih baik lagi.')
+        : 'Terima kasih telah mengikuti ujian. Silakan periksa kembali informasi dari Guru.';
+      const statusText = hasGrade ? (isPassed ? 'TUNTAS' : 'BELUM TUNTAS') : 'SELESAI';
+      const iconClass = hasGrade ? (isPassed ? 'fa-trophy' : 'fa-heart') : 'fa-circle-check';
+
+      const overlay = document.createElement('div');
+      overlay.id = 'studentExamResultOverlay';
+      overlay.className = 'student-result-overlay';
+      overlay.setAttribute('role', 'dialog');
+      overlay.setAttribute('aria-modal', 'true');
+      overlay.setAttribute('aria-labelledby', 'studentExamResultTitle');
+      overlay.setAttribute('aria-live', 'assertive');
+      overlay.onclick = (event) => {
+        if (event.target === overlay) closeStudentResultModal();
+      };
+      overlay.innerHTML = `
+        <div class="student-result-card">
+          <button type="button" class="student-result-close" aria-label="Tutup notifikasi" onclick="closeStudentResultModal()"><i class="fa-solid fa-xmark"></i></button>
+          <div class="student-result-icon ${isFail ? 'fail' : ''}"><i class="fa-solid ${iconClass}"></i></div>
+          <p class="student-result-kicker">HASIL PENGERJAAN UJIAN</p>
+          <h2 id="studentExamResultTitle" class="student-result-title">${escapeHtml(title)}</h2>
+          <p class="student-result-subtitle">${escapeHtml(subtitle)}</p>
+          ${hasGrade ? `<div class="student-result-score">${escapeHtml(gradeText)}</div>` : ''}
+          <div class="student-result-status ${isFail ? 'fail' : ''}"><i class="fa-solid ${isPassed ? 'fa-circle-check' : (isFail ? 'fa-circle-exclamation' : 'fa-check')}"></i> ${escapeHtml(statusText)}</div>
+          <p class="student-result-message">${escapeHtml(message)}</p>
+          <button type="button" class="student-result-dismiss" onclick="closeStudentResultModal()">Mengerti</button>
+          <div class="student-result-countdown" aria-label="Notifikasi tertutup otomatis dalam 3 detik"><span></span></div>
+        </div>
+      `;
+      document.body.appendChild(overlay);
+      _studentResultModalTimer = setTimeout(closeStudentResultModal, 3000);
+      const closeButton = overlay.querySelector('.student-result-close');
+      if (closeButton) closeButton.focus({ preventScroll: true });
+    }
+
+
+function isEnabledSetting(value, defaultValue = true) {
+      if (value === undefined || value === null || String(value).trim() === '') return defaultValue;
+      return ['true', '1', 'yes', 'on', 'aktif'].includes(String(value).trim().toLowerCase());
+    }
+
+
+function rolloverGradeNumber(cls) {
+      const raw = String((cls && cls.GradeLevel) || '').trim().toUpperCase();
+      const numeric = parseInt(raw.replace(/\D/g, ''), 10);
+      if (Number.isFinite(numeric)) return numeric;
+      if (raw === 'XII') return 12;
+      if (raw === 'XI') return 11;
+      if (raw === 'X') return 10;
+      const nm = String((cls && cls.ClassName) || '').toUpperCase().trim();
+      if (/^(KELAS\s*)?XII([ .-]|$)/.test(nm)) return 12;
+      if (/^(KELAS\s*)?XI([ .-]|$)/.test(nm)) return 11;
+      if (/^(KELAS\s*)?X([ .-]|$)/.test(nm)) return 10;
+      const n = nm.match(/^(KELAS\s*)?(\d{1,2})([ .-]|$)/);
+      return n ? Number(n[2]) : NaN;
+    }
+
+
+function rolloverNextAcademicYear(year) {
+      const m = String(year || '').match(/^(\d{4})\s*\/\s*(\d{4})$/);
+      return m ? `${Number(m[1]) + 1}/${Number(m[2]) + 1}` : '';
+    }
+
+
+function renderAcademicYearRolloverPanel() {
+      const currentYear = String((STATE.settings || {}).ACADEMIC_YEAR || '').trim();
+      const info = document.getElementById('rolloverCurrentYearInfo');
+      if (info) info.textContent = `Tahun pelajaran saat ini: ${currentYear || '-'} | Semester: ${(STATE.settings || {}).SEMESTER || '-'}`;
+      const yearInput = document.getElementById('rolloverAcademicYear');
+      if (yearInput && (!yearInput.value || yearInput.dataset.sourceYear !== currentYear)) {
+        yearInput.value = rolloverNextAcademicYear(currentYear) || '';
+        yearInput.dataset.sourceYear = currentYear;
+      }
+      const semInput = document.getElementById('rolloverSemester');
+      if (semInput && !semInput.dataset.userChanged) semInput.value = 'Ganjil';
+    }
+
+
+function downloadAcademicRosterTemplate() {
+      const sample = [
+        { NIS: '2027001', NISN: '0123456789', Nama: 'Contoh Siswa Baru', Kelas: 'X.A', Tingkat: '10', Username: '', Password: '' },
+        { NIS: '2025001', NISN: '0101234567', Nama: 'Contoh Siswa Naik Kelas', Kelas: 'XI.A', Tingkat: '11', Username: '', Password: '' }
+      ];
+      const ws = XLSX.utils.json_to_sheet(sample);
+      ws['!cols'] = [{wch:16},{wch:18},{wch:28},{wch:14},{wch:10},{wch:18},{wch:18}];
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Database_Siswa_Baru');
+      XLSX.writeFile(wb, 'Template_Update_Database_Siswa_Tahun_Ajaran.xlsx');
+    }
+
+
+function normalizeRosterHeader(value) {
+      return String(value || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    }
+
+
+function mapRosterExcelRow(row) {
+      const values = {};
+      Object.keys(row || {}).forEach(key => { values[normalizeRosterHeader(key)] = row[key]; });
+      const take = (...keys) => {
+        for (const key of keys) {
+          const value = values[normalizeRosterHeader(key)];
+          if (value !== undefined && value !== null && String(value).trim() !== '') return String(value).trim();
+        }
+        return '';
+      };
+      return {
+        NIS: take('NIS', 'Nomor Induk Siswa'),
+        NISN: take('NISN', 'Nomor Induk Siswa Nasional'),
+        Nama: take('Nama', 'Nama Siswa', 'FullName', 'Name'),
+        Kelas: take('Kelas', 'Nama Kelas', 'ClassName', 'Class', 'Rombel'),
+        Tingkat: take('Tingkat', 'GradeLevel', 'Level'),
+        Username: take('Username', 'User Name'),
+        Password: take('Password', 'Kata Sandi')
+      };
+    }
+
+
+async function handleAcademicRosterFile(event) {
+      const file = event && event.target && event.target.files ? event.target.files[0] : null;
+      window._academicRosterRows = [];
+      window._academicRosterPreview = null;
+      const preview = document.getElementById('rolloverRosterPreview');
+      const applyBtn = document.getElementById('btnApplyRosterUpdate');
+      if (preview) { preview.classList.add('hidden'); preview.innerHTML = ''; }
+      if (applyBtn) applyBtn.disabled = true;
+      if (!file) {
+        const info = document.getElementById('rolloverUploadFileInfo');
+        if (info) info.textContent = 'Belum ada file database siswa yang dipilih.';
+        return;
+      }
+      try {
+        const buffer = await file.arrayBuffer();
+        const workbook = XLSX.read(buffer, { type: 'array', cellText: true, cellDates: false });
+        const sheet = workbook.Sheets[workbook.SheetNames[0]];
+        const rawRows = XLSX.utils.sheet_to_json(sheet, { defval: '', raw: false });
+        const rows = rawRows.map(mapRosterExcelRow).filter(r => r.NIS || r.Nama || r.Kelas);
+        if (!rows.length) throw new Error('File tidak memiliki baris data siswa.');
+        const missing = rows.findIndex(r => !r.NIS || !r.Nama || !r.Kelas);
+        if (missing >= 0) throw new Error(`Baris data ke-${missing + 2} belum lengkap. NIS, Nama, dan Kelas wajib diisi.`);
+        const seenNis = new Set();
+        const seenNisn = new Set();
+        for (let i = 0; i < rows.length; i++) {
+          const nis = rows[i].NIS.trim();
+          const nisn = rows[i].NISN.trim();
+          if (seenNis.has(nis)) throw new Error(`NIS ${nis} tercantum lebih dari satu kali (baris data ke-${i + 2}).`);
+          seenNis.add(nis);
+          if (nisn) {
+            if (seenNisn.has(nisn)) throw new Error(`NISN ${nisn} tercantum lebih dari satu kali (baris data ke-${i + 2}).`);
+            seenNisn.add(nisn);
+          }
+        }
+        window._academicRosterRows = rows;
+        const info = document.getElementById('rolloverUploadFileInfo');
+        if (info) info.textContent = `${file.name} · ${rows.length} baris siswa siap diperiksa.`;
+        showToast(`File terbaca: ${rows.length} data siswa. Klik Periksa & Preview Database.`, 'success');
+      } catch (err) {
+        window._academicRosterRows = [];
+        showToast('File tidak dapat dibaca: ' + err.message, 'error');
+      }
+    }
+
+
+function findExistingStudentForRoster(row, existingStudents) {
+      const nisMatches = existingStudents.filter(s => String(s.NIS || '').trim() === row.NIS.trim());
+      const nisnMatches = row.NISN ? existingStudents.filter(s => String(s.NISN || '').trim() === row.NISN.trim()) : [];
+      const ids = new Set([...nisMatches, ...nisnMatches].map(s => String(s.StudentID)));
+      if (ids.size > 1) return { conflict: true };
+      return { student: nisMatches[0] || nisnMatches[0] || null };
+    }
+
+
+function previewAcademicRosterUpdate() {
+      const year = String(document.getElementById('rolloverAcademicYear')?.value || '').trim();
+      const semester = document.getElementById('rolloverSemester')?.value || 'Ganjil';
+      const rows = window._academicRosterRows || [];
+      if (!year) { showToast('Tahun pelajaran baru wajib diisi.', 'warning'); return; }
+      if (year === String((STATE.settings || {}).ACADEMIC_YEAR || '').trim()) { showToast('Tahun pelajaran baru tidak boleh sama dengan tahun pelajaran saat ini.', 'warning'); return; }
+      if (!rows.length) { showToast('Pilih dan baca file database siswa terlebih dahulu.', 'warning'); return; }
+
+      const existing = (STATE.master.students || []);
+      const knownClassNames = new Set((STATE.master.classes || []).map(c => String(c.ClassName || '').trim().toLowerCase()));
+      const unmatchedClasses = [...new Set(rows.map(r => r.Kelas).filter(name => !knownClassNames.has(String(name).trim().toLowerCase())))];
+      const unrecognizedClasses = unmatchedClasses.filter(name => !Number.isFinite(rolloverGradeNumber({ ClassName: name, GradeLevel: (rows.find(r => r.Kelas === name) || {}).Tingkat })));
+      if (unrecognizedClasses.length) {
+        showToast('Tingkat kelas tidak dikenali untuk: ' + unrecognizedClasses.join(', ') + '. Isi kolom Tingkat pada file atau buat kelas tersebut di Data Kelas.', 'error');
+        return;
+      }
+      const matchedIds = new Set();
+      const previewRows = [];
+      let updatedCount = 0, newCount = 0, reactivatedCount = 0;
+      for (const row of rows) {
+        const match = findExistingStudentForRoster(row, existing);
+        if (match.conflict) {
+          showToast(`NIS ${row.NIS} dan NISN ${row.NISN} merujuk ke dua siswa lama yang berbeda. Perbaiki file sebelum melanjutkan.`, 'error');
+          return;
+        }
+        const old = match.student;
+        if (old && matchedIds.has(String(old.StudentID))) {
+          showToast(`Data siswa ${row.Nama} terhubung ke siswa lama yang sama lebih dari satu kali. Periksa NIS/NISN.`, 'error');
+          return;
+        }
+        if (old) {
+          matchedIds.add(String(old.StudentID));
+          if (String(old.StudentStatus || 'AKTIF').toUpperCase() === 'LULUS') reactivatedCount++;
+          if (String(old.ClassName || '').trim().toLowerCase() !== row.Kelas.trim().toLowerCase()) updatedCount++;
+          previewRows.push({ status: String(old.StudentStatus || 'AKTIF').toUpperCase() === 'LULUS' ? 'Diaktifkan kembali' : (String(old.ClassName || '').trim().toLowerCase() !== row.Kelas.trim().toLowerCase() ? 'Pindah kelas' : 'Data diperbarui'), ...row });
+        } else {
+          newCount++;
+          previewRows.push({ status: 'Siswa baru', ...row });
+        }
+      }
+
+      const classesById = new Map((STATE.master.classes || []).map(c => [String(c.ClassID), c]));
+      const graduates = existing.filter(s => {
+        if (String(s.StudentStatus || 'AKTIF').toUpperCase() === 'LULUS' || matchedIds.has(String(s.StudentID))) return false;
+        const cls = classesById.get(String(s.ClassID)) || { ClassName: s.ClassName, GradeLevel: '' };
+        return rolloverGradeNumber(cls) === 12;
+      });
+      const preview = document.getElementById('rolloverRosterPreview');
+      preview.innerHTML = `
+        <div style="font-weight:800;margin-bottom:10px;"><i class="fa-solid fa-clipboard-check" style="color:var(--success);"></i> Hasil Preview Database Siswa</div>
+        <div class="stats-grid" style="margin-bottom:12px;">
+          <div class="stat-card"><div class="stat-info"><h3>${rows.length}</h3><p>Data dalam file baru</p></div></div>
+          <div class="stat-card"><div class="stat-info"><h3>${updatedCount}</h3><p>Siswa berpindah kelas</p></div></div>
+          <div class="stat-card"><div class="stat-info"><h3>${newCount}</h3><p>Siswa baru ditambahkan</p></div></div>
+          <div class="stat-card"><div class="stat-info"><h3>${graduates.length}</h3><p>Kelas XII/12 menjadi alumni</p></div></div>
+          <div class="stat-card"><div class="stat-info"><h3>${unmatchedClasses.length}</h3><p>Kelas baru dibuat otomatis</p></div></div>
+        </div>
+        ${reactivatedCount ? `<p style="font-size:12px;color:var(--warning);margin-bottom:8px;">${reactivatedCount} siswa berstatus Lulus/Alumni ditemukan kembali pada file baru dan akan diaktifkan.</p>` : ''}
+        <p style="font-size:12px;color:var(--text-muted);margin-bottom:10px;">Tahun tujuan: <strong>${escapeHtml(year)}</strong> · Semester: <strong>${escapeHtml(semester)}</strong>. Pencocokan menggunakan NIS terlebih dahulu, lalu NISN.</p>
+        <div class="table-responsive" style="max-height:320px;overflow:auto;">
+          <table class="data-table"><thead><tr><th>No.</th><th>NIS</th><th>Nama</th><th>Kelas Baru</th><th>Status Proses</th></tr></thead><tbody>
+          ${previewRows.slice(0, 30).map((r, i) => `<tr><td>${i + 1}</td><td>${escapeHtml(r.NIS)}</td><td>${escapeHtml(r.Nama)}</td><td>${escapeHtml(r.Kelas)}</td><td><span class="badge ${r.status === 'Siswa baru' ? 'badge-blue' : (r.status === 'Diaktifkan kembali' ? 'badge-yellow' : 'badge-green')}">${escapeHtml(r.status)}</span></td></tr>`).join('')}
+          </tbody></table>
+        </div>
+        ${previewRows.length > 30 ? `<div style="font-size:11px;color:var(--text-muted);margin-top:6px;">Menampilkan 30 dari ${previewRows.length} baris.</div>` : ''}
+        ${graduates.length ? `<details style="margin-top:12px;"><summary style="cursor:pointer;font-weight:700;color:var(--warning);">Lihat ${graduates.length} siswa kelas XII/12 yang akan menjadi Lulus/Alumni</summary><ul style="padding-left:20px;margin-top:8px;font-size:12px;">${graduates.map(s => `<li>${escapeHtml(s.NIS)} — ${escapeHtml(s.FullName)} (${escapeHtml(s.ClassName)})</li>`).join('')}</ul></details>` : '<p style="font-size:12px;color:var(--success);margin-top:10px;">Tidak ada siswa kelas XII/12 yang perlu ditandai Lulus/Alumni.</p>'}
+        <div style="font-size:12px;color:var(--danger);margin-top:12px;font-weight:600;">Periksa seluruh ringkasan sebelum memproses. Siswa kelas XII/12 yang muncul di file baru tidak otomatis diluluskan karena dianggap masih tercatat aktif.</div>`;
+      preview.classList.remove('hidden');
+      window._academicRosterPreview = { AcademicYear: year, Semester: semester, Students: rows, counts: { updatedCount, newCount, graduatedCount: graduates.length, reactivatedCount, createdClassCount: unmatchedClasses.length } };
+      document.getElementById('btnApplyRosterUpdate').disabled = false;
+      showToast('Preview selesai. Periksa ringkasan sebelum memproses database.', 'success');
+    }
+
+
+function resetAcademicRosterUpload() {
+      window._academicRosterRows = [];
+      window._academicRosterPreview = null;
+      const input = document.getElementById('rolloverStudentFile');
+      if (input) input.value = '';
+      const info = document.getElementById('rolloverUploadFileInfo');
+      if (info) info.textContent = 'Belum ada file database siswa yang dipilih.';
+      const preview = document.getElementById('rolloverRosterPreview');
+      if (preview) { preview.innerHTML = ''; preview.classList.add('hidden'); }
+      const applyBtn = document.getElementById('btnApplyRosterUpdate');
+      if (applyBtn) applyBtn.disabled = true;
+    }
+
+
+async function applyAcademicRosterUpdate() {
+      const preview = window._academicRosterPreview;
+      if (!preview || !preview.Students || !preview.Students.length) {
+        showToast('Periksa dan preview file database terlebih dahulu.', 'warning');
+        return;
+      }
+      const c = preview.counts || {};
+      const oldYear = String((STATE.settings || {}).ACADEMIC_YEAR || 'tahun sebelumnya');
+      const prompt = `Proses pembaruan database ${oldYear} menjadi ${preview.AcademicYear} (${preview.Semester})?\n\n` +
+        `${preview.Students.length} siswa ada di file baru.\n` +
+        `${c.updatedCount || 0} siswa berpindah kelas.\n` +
+        `${c.newCount || 0} siswa baru akan ditambahkan.\n` +
+        `${c.graduatedCount || 0} siswa kelas XII/12 yang tidak ada dalam file akan ditandai LULUS/ALUMNI.\n` +
+        `${c.reactivatedCount || 0} alumni yang muncul kembali akan diaktifkan.\n\n` +
+        `Akun dan sesi login siswa akan disesuaikan. Riwayat ujian/nilai lama tetap dipertahankan. Pastikan backup database sudah dibuat. Lanjutkan?`;
+      if (!confirm(prompt)) return;
+      const payload = { AcademicYear: preview.AcademicYear, Semester: preview.Semester, Students: preview.Students };
+      const res = await callBackend('importNewAcademicRoster', [STATE.token, payload], 'Memperbarui database siswa dan tahun ajaran...');
+      if (!res || !res.success) {
+        showToast((res && res.message) || 'Pembaruan database gagal.', 'error');
+        return;
+      }
+      showToast(res.message || 'Database siswa berhasil diperbarui.', 'success');
+      resetAcademicRosterUpload();
+      await refreshTeacherData();
+      renderAcademicYearRolloverPanel();
+    }
+
+
+function updateStudentHistoryVisibilityStatus() {
+      const toggle = document.getElementById('studentHistoryVisibilityToggle');
+      const status = document.getElementById('studentHistoryVisibilityStatus');
+      if (!toggle || !status) return;
+      status.textContent = toggle.checked
+        ? 'Status: riwayat ujian ditampilkan pada dashboard siswa.'
+        : 'Status: riwayat ujian disembunyikan dari dashboard siswa. Data tetap tersimpan untuk laporan Administrator.';
+      status.style.color = toggle.checked ? 'var(--success)' : 'var(--text-muted)';
+    }
+
+
+async function saveStudentHistoryVisibility() {
+      const toggle = document.getElementById('studentHistoryVisibilityToggle');
+      if (!toggle) return;
+      const previousValue = isEnabledSetting(STATE.settings.SHOW_STUDENT_EXAM_HISTORY, true);
+      const requestedValue = !!toggle.checked;
+      toggle.disabled = true;
+      try {
+        const res = await callBackend('setStudentHistoryVisibility', [STATE.token, requestedValue], 'Menyimpan pengaturan riwayat ujian siswa...');
+        if (!res || !res.success) {
+          toggle.checked = previousValue;
+          updateStudentHistoryVisibilityStatus();
+          showToast((res && res.message) || 'Pengaturan riwayat siswa gagal disimpan.', 'error');
+          return;
+        }
+        STATE.settings = { ...(STATE.settings || {}), SHOW_STUDENT_EXAM_HISTORY: requestedValue ? 'TRUE' : 'FALSE' };
+        toggle.checked = requestedValue;
+        updateStudentHistoryVisibilityStatus();
+        showToast(requestedValue
+          ? 'Riwayat ujian sekarang ditampilkan pada dashboard siswa.'
+          : 'Riwayat ujian sekarang disembunyikan dari dashboard siswa. Data nilai tetap aman.', 'success');
+      } catch (err) {
+        toggle.checked = previousValue;
+        updateStudentHistoryVisibilityStatus();
+      } finally {
+        toggle.disabled = false;
+      }
+    }
+
+
+function getBestAttemptPerStudent(results) {
+      const bestByStudent = new Map();
+      (Array.isArray(results) ? results : []).forEach(r => {
+        const studentKey = String(r.StudentID || r.NIS || `${r.StudentName || ''}|${r.ClassName || ''}`).trim().toLowerCase();
+        if (!studentKey) return;
+        const old = bestByStudent.get(studentKey);
+        const score = Number(r.FinalGrade) || 0;
+        const oldScore = old ? (Number(old.FinalGrade) || 0) : -Infinity;
+        const submitTime = String(r.SubmitTime || '');
+        const oldSubmitTime = old ? String(old.SubmitTime || '') : '';
+        if (!old || score > oldScore || (score === oldScore && submitTime > oldSubmitTime)) {
+          bestByStudent.set(studentKey, r);
+        }
+      });
+
+      return Array.from(bestByStudent.values()).sort((a, b) => {
+        const byName = String(a.StudentName || '').localeCompare(String(b.StudentName || ''), 'id', { sensitivity: 'base' });
+        if (byName !== 0) return byName;
+        return String(a.NIS || '').localeCompare(String(b.NIS || ''), 'id', { numeric: true, sensitivity: 'base' });
+      });
+    }
+
+
+function getFilteredReportRows() {
+      const data = STATE.currentReportData;
+      if (!data) return [];
+      const rows = data.bestParticipantResults || (data.bestParticipantResults = getBestAttemptPerStudent(data.participantResults || []));
+      const filterEl = document.getElementById('reportClassFilter');
+      const selectedClass = filterEl ? filterEl.value : '';
+      return rows.filter(r => !selectedClass || String(r.ClassName || '') === selectedClass)
+        .sort((a, b) => String(a.StudentName || '').localeCompare(String(b.StudentName || ''), 'id', { sensitivity: 'base' }));
+    }
+
+
+function populateReportClassFilter(data) {
+      const filterEl = document.getElementById('reportClassFilter');
+      if (!filterEl) return;
+      const oldValue = filterEl.value;
+      const rows = data.bestParticipantResults || [];
+      const classNames = Array.from(new Set(rows.map(r => String(r.ClassName || '').trim()).filter(Boolean)))
+        .sort((a, b) => a.localeCompare(b, 'id', { numeric: true, sensitivity: 'base' }));
+      filterEl.innerHTML = '<option value="">Semua Kelas</option>' + classNames
+        .map(name => `<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`).join('');
+      if (classNames.includes(oldValue)) filterEl.value = oldValue;
+      else filterEl.value = '';
+    }
+
+
+function applyReportClassFilter() {
+      const data = STATE.currentReportData;
+      if (!data) return;
+      const rows = getFilteredReportRows();
+      const count = rows.length;
+      const grades = rows.map(r => Number(r.FinalGrade) || 0);
+      const average = count ? grades.reduce((sum, value) => sum + value, 0) / count : 0;
+      const highest = count ? Math.max(...grades) : 0;
+      const lowest = count ? Math.min(...grades) : 0;
+      const passed = rows.filter(r => String(r.IsPassed || '').toUpperCase() === 'TUNTAS').length;
+      const failed = count - passed;
+      const passPercentage = count ? (passed / count) * 100 : 0;
+
+      document.getElementById('repTotalParticipants').textContent = count;
+      document.getElementById('repAvgGrade').textContent = average.toFixed(2);
+      document.getElementById('repMaxMinGrade').textContent = `${highest.toFixed(2)} / ${lowest.toFixed(2)}`;
+      document.getElementById('repPassRate').textContent = `${passPercentage.toFixed(1)}%`;
+      document.getElementById('repPassDetailText').textContent = `Tuntas: ${passed} | Belum: ${failed}`;
+
+      const info = document.getElementById('reportRowsInfo');
+      const filterEl = document.getElementById('reportClassFilter');
+      if (info) info.textContent = `${count} siswa (nilai terbaik, nama A–Z)`;
+      const tbody = document.getElementById('resultsReportTableBody');
+      if (!count) {
+        tbody.innerHTML = '<tr><td colspan="11" style="text-align:center; padding:20px; color:var(--text-muted);">Tidak ada hasil ujian untuk kelas yang dipilih.</td></tr>';
+      } else {
+        tbody.innerHTML = rows.map((r, idx) => `
+          <tr>
+            <td><strong>${idx + 1}</strong></td>
+            <td>${escapeHtml(r.NIS || '')}</td>
+            <td><strong>${escapeHtml(r.StudentName || '')}</strong></td>
+            <td>${escapeHtml(r.ClassName || '')}</td>
+            <td style="color:var(--success); font-weight:700;">${Number(r.CorrectCount) || 0}</td>
+            <td style="color:var(--danger); font-weight:700;">${Number(r.WrongCount) || 0}</td>
+            <td>${Number(r.UnansweredCount) || 0}</td>
+            <td>${Number(r.TotalScoreObtained) || 0} / ${Number(r.TotalMaxScore) || 0}</td>
+            <td class="final-grade-print"><strong>${Number(r.FinalGrade || 0).toFixed(2)}</strong></td>
+            <td>
+              <span class="badge ${String(r.IsPassed || '').toUpperCase() === 'TUNTAS' ? 'badge-green' : 'badge-red'}">${escapeHtml(r.IsPassed || '-')}</span>
+            </td>
+            <td class="no-print">
+              <button class="btn btn-outline btn-sm" onclick="openParticipantDetailModal('${String(r.ParticipantID || '').replace(/'/g, '')}')">
+                <i class="fa-solid fa-eye"></i> Detail Jawaban
+              </button>
+            </td>
+          </tr>
+        `).join('');
+      }
+
+      // Cantumkan kelas yang dipilih pada kop laporan cetak.
+      const ex = data.exam || {};
+      const titleEl = document.getElementById('printExamTitleResults');
+      if (titleEl) {
+        const classLabel = filterEl && filterEl.value ? ` | KELAS: ${filterEl.value}` : ' | SEMUA KELAS';
+        titleEl.textContent = `LAPORAN HASIL UJIAN: ${ex.ExamTitle || ''} | MATA PELAJARAN: ${ex.SubjectName || ''} | KKM: ${ex.KKM || 0} | MAKS. NON-ESSAY: ${ex.MaxNonEssayScore ?? 100}${classLabel}`;
+      }
+    }
+
+
+async function generatePrintGradePreview() {
+      const subjectId = document.getElementById('printGradeSubjectSelect')?.value || '';
+      const classId = document.getElementById('printGradeClassSelect')?.value || '';
+      if (!subjectId) { showToast('Pilih mata pelajaran terlebih dahulu.', 'warning'); return; }
+      if (!classId) { showToast('Pilih kelas terlebih dahulu.', 'warning'); return; }
+
+      const subject = (STATE.master.subjects || []).find(x => String(x.SubjectID) === String(subjectId));
+      const classItem = (STATE.master.classes || []).find(x => String(x.ClassID) === String(classId));
+      const res = await callBackend('getPrintGradeReport', [STATE.token, subjectId, classId], 'Mengambil nilai terbaik siswa...');
+      if (!res || !res.success) {
+        showToast((res && res.message) ? res.message : 'Gagal mengambil data nilai.', 'error');
+        return;
+      }
+
+      const rows = (res.rows || []).slice().sort((a, b) =>
+        String(a.StudentName || '').localeCompare(String(b.StudentName || ''), 'id', { sensitivity: 'base' })
+      );
+      if (!rows.length) { showToast('Tidak ditemukan data siswa pada kelas yang dipilih.', 'warning'); return; }
+
+      const school = STATE.settings || {};
+      // PRO 5.1 menyimpan konfigurasi tambahan di SCHOOL_CITY; gunakan kota bersih untuk dokumen cetak.
+      const cleanSchoolCity = typeof getCleanSchoolCity === 'function'
+        ? getCleanSchoolCity()
+        : String(school.SCHOOL_CITY || '').split('||V51:')[0].trim();
+      const rowsHtml = rows.map((r, idx) => {
+        const grade = r.FinalGrade === null || r.FinalGrade === undefined || r.FinalGrade === '' ? '-' : Number(r.FinalGrade).toFixed(2);
+        const note = r.Keterangan || 'BELUM MENGERJAKAN';
+        return `<tr>
+          <td style="border:1px solid #000;padding:6px;text-align:center;width:34px;">${idx + 1}</td>
+          <td style="border:1px solid #000;padding:6px;width:80px;">${escapeHtml(r.NIS || '-')}</td>
+          <td style="border:1px solid #000;padding:6px;width:100px;">${escapeHtml(r.NISN || '-')}</td>
+          <td style="border:1px solid #000;padding:6px;">${escapeHtml(r.StudentName || '-')}</td>
+          <td style="border:1px solid #000;padding:6px;text-align:center;width:65px;font-weight:700;">${grade}</td>
+          <td style="border:1px solid #000;padding:6px;text-align:center;width:112px;">${escapeHtml(note)}</td>
+        </tr>`;
+      }).join('');
+
+      document.getElementById('printArea').innerHTML = `
+        ${renderDocumentLetterheadHtml('DAFTAR NILAI SISWA')}
+        <div style="font-size:11.5px;margin:8px 0 12px;line-height:1.7;">
+          <div><strong>Mata Pelajaran:</strong> ${escapeHtml(subject ? subject.SubjectName : '')}</div>
+          <div><strong>Kelas:</strong> ${escapeHtml(classItem ? classItem.ClassName : '')}</div>
+          <div><strong>Tahun Pelajaran:</strong> ${escapeHtml(school.ACADEMIC_YEAR || '-')} &nbsp; <strong>Semester:</strong> ${escapeHtml(school.SEMESTER || '-')}</div>
+        </div>
+        <table style="width:100%;border-collapse:collapse;font-size:10.5px;line-height:1.35;">
+          <thead><tr style="background:#e2e8f0;">
+            <th style="border:1px solid #000;padding:7px;width:34px;">No</th>
+            <th style="border:1px solid #000;padding:7px;text-align:left;">NIS</th>
+            <th style="border:1px solid #000;padding:7px;text-align:left;">NISN</th>
+            <th style="border:1px solid #000;padding:7px;text-align:left;">Nama Siswa</th>
+            <th style="border:1px solid #000;padding:7px;width:65px;">Nilai</th>
+            <th style="border:1px solid #000;padding:7px;width:112px;">Keterangan</th>
+          </tr></thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
+        <p style="font-size:9.5px;margin-top:7px;">Nilai yang ditampilkan merupakan nilai tertinggi dari hasil ujian/remedial pada mata pelajaran yang dipilih. Siswa yang belum mengikuti ujian ditandai BELUM MENGERJAKAN.</p>
+        <div style="display:flex;justify-content:flex-end;margin-top:24px;font-size:10.5px;page-break-inside:avoid;">
+          <div style="text-align:center;width:220px;">
+            <div>${escapeHtml(cleanSchoolCity)}${cleanSchoolCity ? ', ' : ''}${new Date().toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'})}</div>
+            <div>Guru Mata Pelajaran,</div><div style="height:48px;"></div>
+            <div><strong>${escapeHtml(STATE.session ? STATE.session.FullName : '-')}</strong></div>
+            <div>NIP. ${escapeHtml(STATE.session ? (STATE.session.NIP || '-') : '-')}</div>
+          </div>
+        </div>`;
+      document.getElementById('printPreviewWrapper').classList.remove('hidden');
+    }
+
+
+// Timer modal hasil ujian siswa (otomatis tertutup setelah 3 detik).
+let _studentResultModalTimer = null;
+</script>
+
+<script>
+
     /* ================= PENGATURAN TEMA TERANG / GELAP ================= */
     const CBT_THEME_STORAGE_KEY = 'CBT_PRO_THEME';
 
@@ -7483,6 +8219,7 @@
 
     // Sinkronkan label tombol dengan tema tersimpan saat file dibuka.
     applyAppTheme(getSavedAppTheme(), false);
-  </script>
+  
+</script>
 </body>
 </html>
